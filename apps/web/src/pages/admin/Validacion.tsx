@@ -126,6 +126,11 @@ function Item({ r, alResolver }: { r: ItemCola; alResolver: () => void }) {
         Parciales:{' '}
         {r.parciales.map((p, i) => `${ETIQUETA[r.formato]}${i + 1} ${p[0]}–${p[1]}`).join(' · ')}
       </p>
+      {r.desempate && (
+        <p className="text-xs font-semibold text-grafito">
+          Desempate (eliminatoria): {r.desempate[0]}–{r.desempate[1]}
+        </p>
+      )}
       <Autor r={r} />
     </Tarjeta>
   );

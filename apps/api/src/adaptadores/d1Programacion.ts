@@ -1,4 +1,5 @@
-import { and, asc, desc, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import { etiquetaFase, type Fase } from '@unsch/domain';
 import { alias } from 'drizzle-orm/sqlite-core';
 import {
   categoria,
@@ -36,6 +37,7 @@ export function programacionD1(db: Db): ProgramacionRepo {
     inicio: encuentro.inicio,
     duracionMin: encuentro.duracionMin,
     estado: encuentro.estado,
+    fase: sql<Fase>`${encuentro.fase}`,
   };
   const baseEncuentros = () =>
     db
@@ -151,6 +153,7 @@ export function programacionD1(db: Db): ProgramacionRepo {
           .select({
             id: encuentro.id,
             grupo: grupo.nombre,
+            fase: encuentro.fase,
             ronda: encuentro.ronda,
             localId: local.id,
             localNombre: local.nombre,
@@ -182,7 +185,8 @@ export function programacionD1(db: Db): ProgramacionRepo {
         })),
         encuentros: encuentros.map((x) => ({
           id: x.id,
-          grupo: x.grupo,
+          grupo: x.grupo ?? etiquetaFase(x.fase as Fase),
+          fase: x.fase as Fase,
           ronda: x.ronda,
           local: { id: x.localId, nombre: x.localNombre },
           visitante: { id: x.visitanteId, nombre: x.visitanteNombre },
@@ -244,6 +248,7 @@ export function programacionD1(db: Db): ProgramacionRepo {
             id: encuentro.id,
             competenciaId: encuentro.competenciaId,
             grupo: grupo.nombre,
+            fase: sql<Fase>`${encuentro.fase}`,
             ronda: encuentro.ronda,
             localId: encuentro.localId,
             visitanteId: encuentro.visitanteId,
@@ -265,6 +270,7 @@ export function programacionD1(db: Db): ProgramacionRepo {
             local: resultado.marcadorLocal,
             visitante: resultado.marcadorVisitante,
             parciales: resultado.parciales,
+            desempate: resultado.desempate,
           })
           .from(resultado)
           .innerJoin(encuentro, eq(encuentro.id, resultado.encuentroId))
@@ -321,11 +327,13 @@ export function programacionD1(db: Db): ProgramacionRepo {
           const r = publicados.find((x) => x.encuentroId === e.id);
           return {
             ...e,
+            grupo: e.grupo ?? (e.fase === 'GRUPOS' ? null : etiquetaFase(e.fase)),
             marcador: r
               ? {
                   local: r.local,
                   visitante: r.visitante,
                   parciales: r.parciales as [number, number][],
+                  desempate: (r.desempate as [number, number] | null) ?? null,
                 }
               : null,
           };

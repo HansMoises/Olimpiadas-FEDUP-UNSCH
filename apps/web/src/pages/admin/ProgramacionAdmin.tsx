@@ -14,6 +14,7 @@ import { enviar, ErrorApi } from '../../api/cliente';
 import { useApi } from '../../api/useApi';
 import { useMutacion } from '../../api/useMutacion';
 import { Boton, Campo, MensajeError, claseCampo } from '../../components/Formulario';
+import { LlaveCompetencia } from './LlaveCompetencia';
 import { SinAcceso } from './SinAcceso';
 
 const EDICION = 'ed-2027';
@@ -367,6 +368,15 @@ function CompetenciaFixture({
           </ol>
         </section>
       )}
+
+      <section className="rounded-lg border border-borde bg-white p-5 shadow-sm">
+        <h2 className="mb-3 font-titular text-xl font-bold uppercase">4. Fase eliminatoria</h2>
+        <LlaveCompetencia
+          competenciaId={competenciaId}
+          version={v}
+          alCambiar={() => setV((x) => x + 1)}
+        />
+      </section>
     </>
   );
 }

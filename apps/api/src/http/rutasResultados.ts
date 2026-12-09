@@ -19,30 +19,53 @@ import type { ContextoEncuentro, ResultadoGuardado } from '../aplicacion/puertos
 import { crearEscritura, leerCuerpo } from './escritura';
 import { exigir, idempotente } from './middlewares';
 import { ErrorPublicacion, publicarInstantanea } from './publicar';
+import { sincronizarLlave } from './sincronizarLlave';
 import type { Contexto, Dependencias } from './tipos';
 
 const publico = (r: ResultadoGuardado) =>
   ResultadoSchema.parse({ ...r, registradoPor: r.registradoPorCorreo, parciales: r.parciales });
 
 /** Calcula el marcador con la regla vigente o devuelve la respuesta de error adecuada. */
-function marcadorO422(c: Context<Contexto>, ctx: ContextoEncuentro, parciales: Parcial[]) {
-  if (!ctx.regla)
-    return {
-      error: c.json(
-        { error: 'sin_regla', mensaje: 'La competencia no tiene regla de puntuación.' },
-        422,
-      ),
-    };
+function marcadorO422(
+  c: Context<Contexto>,
+  ctx: ContextoEncuentro,
+  parciales: Parcial[],
+  desempate: Parcial | null | undefined,
+) {
+  const error = (codigo: string, mensaje: string) => ({
+    error: c.json({ error: codigo, mensaje }, 422),
+  });
+  if (!ctx.regla) return error('sin_regla', 'La competencia no tiene regla de puntuación.');
+  const eliminatoria = ctx.encuentro.fase !== 'GRUPOS';
+  let marcador;
   try {
-    return {
-      marcador: calcularMarcador(ctx.regla.formato, parciales, ctx.regla.permiteEmpate),
-      regla: ctx.regla,
-    };
+    // En eliminatoria el marcador puede terminar igualado: lo resuelve el desempate.
+    marcador = calcularMarcador(
+      ctx.regla.formato,
+      parciales,
+      eliminatoria || ctx.regla.permiteEmpate,
+    );
   } catch (e) {
-    if (e instanceof ErrorMarcador)
-      return { error: c.json({ error: 'marcador_invalido', mensaje: e.message }, 422) };
+    if (e instanceof ErrorMarcador) return error('marcador_invalido', e.message);
     throw e;
   }
+  if (!eliminatoria) {
+    if (desempate)
+      return error('desempate_no_aplica', 'El desempate solo se usa en la fase eliminatoria.');
+    return { marcador, regla: ctx.regla, desempate: null };
+  }
+  if (marcador.ganador === 'EMPATE') {
+    if (!desempate || desempate[0] === desempate[1]) {
+      return error(
+        'desempate_requerido',
+        'En eliminatoria el partido necesita un ganador: registra el desempate.',
+      );
+    }
+    return { marcador, regla: ctx.regla, desempate };
+  }
+  if (desempate)
+    return error('desempate_innecesario', 'El partido ya tiene ganador: no registres desempate.');
+  return { marcador, regla: ctx.regla, desempate: null };
 }
 
 export function rutasResultados(deps: Dependencias) {
@@ -107,7 +130,7 @@ export function rutasResultados(deps: Dependencias) {
         409,
       );
     }
-    const m = marcadorO422(c, ctx, datos.parciales);
+    const m = marcadorO422(c, ctx, datos.parciales, datos.desempate);
     if ('error' in m) return m.error;
     const nuevo = {
       id: deps.generarId(),
@@ -118,6 +141,7 @@ export function rutasResultados(deps: Dependencias) {
       marcadorLocal: m.marcador.local,
       marcadorVisitante: m.marcador.visitante,
       ganador: m.marcador.ganador,
+      desempate: m.desempate,
       reglaId: m.regla.id,
       registradoPor: c.var.usuario.id,
       registradoEn: deps.ahora().toISOString(),
@@ -198,6 +222,9 @@ export function rutasResultados(deps: Dependencias) {
         cuerpo,
       ),
     );
+    // Eliminatoria: el ganador avanza en la llave antes de publicar la instantánea.
+    if (ctx.encuentro.fase !== 'GRUPOS')
+      await sincronizarLlave(deps, c, ctx.encuentro.competenciaId, ':llave');
     try {
       const pub = await publicarInstantanea(
         deps,
@@ -284,7 +311,7 @@ export function rutasResultados(deps: Dependencias) {
     const versiones = await repo.versiones(r.encuentroId);
     if (versiones.some((v) => v.estado === 'PENDIENTE'))
       return c.json({ error: 'pendiente', mensaje: 'Ya hay una corrección pendiente.' }, 409);
-    const m = marcadorO422(c, ctx, datos.parciales);
+    const m = marcadorO422(c, ctx, datos.parciales, datos.desempate);
     if ('error' in m) return m.error;
     const nuevo = {
       id: deps.generarId(),
@@ -295,6 +322,7 @@ export function rutasResultados(deps: Dependencias) {
       marcadorLocal: m.marcador.local,
       marcadorVisitante: m.marcador.visitante,
       ganador: m.marcador.ganador,
+      desempate: m.desempate,
       reglaId: m.regla.id,
       registradoPor: c.var.usuario.id,
       registradoEn: deps.ahora().toISOString(),

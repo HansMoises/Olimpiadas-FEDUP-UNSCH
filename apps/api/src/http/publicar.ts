@@ -1,5 +1,6 @@
 import type { Context } from 'hono';
 import { construirInstantanea, construirManifiesto } from '../aplicacion/publicacion';
+import { llavePublica } from '../aplicacion/llaves';
 import { crearEscritura } from './escritura';
 import type { Contexto, Dependencias } from './tipos';
 
@@ -30,7 +31,14 @@ export async function publicarInstantanea(
   if (!base) throw new ErrorPublicacion(404, 'edicion_no_encontrada');
   const version = ((await repo.ultimaPublicacion(edicionId))?.version ?? 0) + 1;
   const individuales = await c.var.repos.individuales.publicados(edicionId);
-  const datos = construirInstantanea(base, version, deps.ahora().toISOString(), individuales);
+  const llaves = (await c.var.repos.llaves.llavesDeEdicion(edicionId)).map(llavePublica);
+  const datos = construirInstantanea(
+    base,
+    version,
+    deps.ahora().toISOString(),
+    individuales,
+    llaves,
+  );
   const archivo = `datos.v${version}.json`;
   const json = JSON.stringify(datos);
   await almacen.guardar(`${edicionId}/${archivo}`, json, 'public, max-age=31536000, immutable');

@@ -64,12 +64,16 @@ const hora = (iso: string) =>
     timeStyle: 'short',
   }).format(new Date(iso));
 
-function vistaPrevia(formato: FormatoMarcador, parciales: Parcial[]) {
+function vistaPrevia(formato: FormatoMarcador, parciales: Parcial[], eliminatoria: boolean) {
   try {
-    const m = calcularMarcador(formato, parciales, formato === 'GOLES');
-    return { texto: `${m.local} – ${m.visitante}`, error: null };
+    const m = calcularMarcador(formato, parciales, eliminatoria || formato === 'GOLES');
+    return { texto: `${m.local} – ${m.visitante}`, error: null, empate: m.ganador === 'EMPATE' };
   } catch (e) {
-    return { texto: '—', error: e instanceof Error ? e.message : 'Marcador inválido' };
+    return {
+      texto: '—',
+      error: e instanceof Error ? e.message : 'Marcador inválido',
+      empate: false,
+    };
   }
 }
 
@@ -78,12 +82,16 @@ function Registro({ e, formato }: { e: EncuentroAdmin; formato: FormatoMarcador 
   const versiones = useApi(`/admin/encuentros/${e.id}/resultados`, Versiones, v);
   const [parciales, setParciales] = useState<Parcial[]>(INICIAL[formato]);
   const [motivo, setMotivo] = useState('');
+  const [desempate, setDesempate] = useState<[number, number]>([0, 0]);
+  const eliminatoria = e.fase !== 'GRUPOS';
   const m = useMutacion();
   const ultima = versiones.tipo === 'listo' ? versiones.datos.at(-1) : undefined;
   const publicada =
     versiones.tipo === 'listo' ? versiones.datos.find((x) => x.estado === 'PUBLICADO') : undefined;
   const pendiente = ultima?.estado === 'PENDIENTE';
-  const previa = vistaPrevia(formato, parciales);
+  const previa = vistaPrevia(formato, parciales, eliminatoria);
+  const conDesempate = eliminatoria && previa.empate;
+  const extra = conDesempate ? { desempate } : {};
 
   const cambiar = (i: number, lado: 0 | 1, valor: string) =>
     setParciales((ps) =>
@@ -100,14 +108,14 @@ function Registro({ e, formato }: { e: EncuentroAdmin; formato: FormatoMarcador 
         ? enviar(
             'POST',
             `/admin/resultados/${publicada.id}/corregir`,
-            { parciales, motivo },
+            { parciales, motivo, ...extra },
             ResultadoSchema,
             k,
           )
         : enviar(
             'POST',
             `/admin/encuentros/${e.id}/resultados`,
-            { parciales, enviar: true },
+            { parciales, enviar: true, ...extra },
             ResultadoSchema,
             k,
           ),
@@ -198,6 +206,34 @@ function Registro({ e, formato }: { e: EncuentroAdmin; formato: FormatoMarcador 
             <strong className="font-titular text-xl">{previa.texto}</strong>
             {previa.error && <span className="ml-2 text-xs text-envivo">{previa.error}</span>}
           </p>
+          {conDesempate && (
+            <fieldset className="rounded-lg border border-alerta/60 bg-alerta/10 p-3">
+              <legend className="px-1 text-xs font-bold">Desempate (eliminatoria)</legend>
+              <p className="mb-2 text-xs text-grafito/75">
+                El partido terminó igualado: registra el desempate que indique el reglamento (por
+                ejemplo, penales).
+              </p>
+              <div className="flex items-center gap-1">
+                {([0, 1] as const).map((lado) => (
+                  <input
+                    key={lado}
+                    aria-label={`Desempate de ${lado === 0 ? e.local.nombre : e.visitante.nombre}`}
+                    type="number"
+                    min={0}
+                    className={`${claseCampo} w-16 text-center`}
+                    value={desempate[lado]}
+                    onChange={(x) =>
+                      setDesempate((d) =>
+                        lado === 0
+                          ? [Number(x.target.value) || 0, d[1]]
+                          : [d[0], Number(x.target.value) || 0],
+                      )
+                    }
+                  />
+                ))}
+              </div>
+            </fieldset>
+          )}
           {publicada && (
             <Campo etiqueta="Motivo de la corrección (obligatorio)">
               <input
@@ -210,7 +246,11 @@ function Registro({ e, formato }: { e: EncuentroAdmin; formato: FormatoMarcador 
           <MensajeError texto={m.error} />
           <Boton
             ocupado={m.ocupado}
-            disabled={Boolean(previa.error) || (Boolean(publicada) && motivo.trim().length < 3)}
+            disabled={
+              Boolean(previa.error) ||
+              (conDesempate && desempate[0] === desempate[1]) ||
+              (Boolean(publicada) && motivo.trim().length < 3)
+            }
             onClick={enviarResultado}
           >
             <span className="inline-flex items-center gap-2">

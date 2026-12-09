@@ -12,7 +12,7 @@ import type {
   Prueba,
   ReglaPublica,
 } from '@unsch/contracts';
-import type { EstadoResultado, Ganador, Parcial } from '@unsch/domain';
+import type { EstadoResultado, Fase, Ganador, Parcial, TipoCruce } from '@unsch/domain';
 
 /** Identidad verificada por el proveedor (Cloudflare Access en staging/producción). */
 export interface Identidad {
@@ -176,6 +176,7 @@ export interface EncuentroGuardado {
   inicio: string | null;
   duracionMin: number;
   estado: EstadoEncuentro;
+  fase: Fase;
 }
 
 export interface SorteoAGuardar {
@@ -252,7 +253,7 @@ export interface AlmacenInstantaneas {
 /** Lo que el adaptador entrega para construir la instantánea; las tablas se calculan en la aplicación. */
 export interface BaseInstantanea extends Omit<
   DatosPublicos,
-  'version' | 'publicadoEn' | 'tablas' | 'individuales'
+  'version' | 'publicadoEn' | 'tablas' | 'individuales' | 'llaves'
 > {
   grupos: { competenciaId: string; nombre: string; escuelaIds: string[] }[];
   reglas: Record<string, ReglaPublica>;
@@ -267,6 +268,8 @@ export interface ResultadoGuardado {
   marcadorLocal: number;
   marcadorVisitante: number;
   ganador: Ganador;
+  /** Solo eliminatoria con marcador igualado. */
+  desempate: Parcial | null;
   reglaId: string;
   registradoPor: string;
   registradoPorCorreo: string;
@@ -388,8 +391,74 @@ export interface IndividualesRepo {
   publicados(edicionId: string): Promise<IndividualPublico[]>;
 }
 
+// ── Llaves eliminatorias (Sprint 8A) ────────────────────────────────────────
+
+export interface CruceGuardado {
+  id: string;
+  ronda: number;
+  posicion: number;
+  tipo: TipoCruce;
+  localId: string | null;
+  visitanteId: string | null;
+  encuentroId: string | null;
+}
+
+export interface EncuentroDeLlave {
+  id: string;
+  localId: string;
+  visitanteId: string;
+  estado: EstadoEncuentro;
+  inicio: string | null;
+  /** Hay al menos una versión de resultado (en cualquier estado): ya no se le cambian los rivales. */
+  tieneResultados: boolean;
+  publicado: {
+    marcadorLocal: number;
+    marcadorVisitante: number;
+    ganador: Ganador;
+    desempate: Parcial | null;
+  } | null;
+}
+
+export interface LlaveGuardada {
+  id: string;
+  competenciaId: string;
+  tamano: number;
+  tercerPuesto: boolean;
+  cruces: CruceGuardado[];
+  encuentros: EncuentroDeLlave[];
+}
+
+export interface CambiosLlave {
+  cruces: Pick<CruceGuardado, 'id' | 'localId' | 'visitanteId' | 'encuentroId'>[];
+  nuevos: {
+    id: string;
+    competenciaId: string;
+    fase: Fase;
+    ronda: number;
+    localId: string;
+    visitanteId: string;
+  }[];
+  actualizados: { id: string; localId: string; visitanteId: string }[];
+  eliminados: string[];
+}
+
+export interface LlavesRepo {
+  llave(competenciaId: string): Promise<LlaveGuardada | null>;
+  llavesDeEdicion(edicionId: string): Promise<LlaveGuardada[]>;
+  /** Equipos inscritos en la competencia (participación del sorteo). */
+  equipos(competenciaId: string): Promise<{ id: string; nombre: string }[]>;
+  crear(
+    llave: { id: string; competenciaId: string; tamano: number; tercerPuesto: boolean },
+    cruces: CruceGuardado[],
+    escritura: Escritura,
+  ): Promise<void>;
+  /** Aplica los cambios de una sincronización en un único lote atómico. */
+  aplicar(cambios: CambiosLlave, escritura: Escritura): Promise<void>;
+}
+
 export interface Repos {
   catalogo: CatalogoRepo;
+  llaves: LlavesRepo;
   individuales: IndividualesRepo;
   resultados: ResultadosRepo;
   programacion: ProgramacionRepo;

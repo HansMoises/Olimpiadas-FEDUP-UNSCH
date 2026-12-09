@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, ne, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import {
   competencia,
@@ -10,7 +10,7 @@ import {
   resultado,
   usuario,
 } from '@unsch/database';
-import type { CriterioDesempate, Parcial } from '@unsch/domain';
+import type { CriterioDesempate, Fase, Parcial } from '@unsch/domain';
 import type { ResultadoGuardado, ResultadosRepo } from '../aplicacion/puertos';
 import { insertsEscritura, lote, type Db } from './d1Comun';
 
@@ -26,6 +26,7 @@ const columnas = {
   marcadorLocal: resultado.marcadorLocal,
   marcadorVisitante: resultado.marcadorVisitante,
   ganador: resultado.ganador,
+  desempate: resultado.desempate,
   reglaId: resultado.reglaId,
   registradoPor: resultado.registradoPor,
   registradoPorCorreo: usuario.correo,
@@ -38,6 +39,7 @@ const normalizar = (f: Record<string, unknown>) =>
   ({
     ...f,
     parciales: f['parciales'] as Parcial[],
+    desempate: (f['desempate'] as Parcial | null) ?? null,
     registradoPorCorreo: (f['registradoPorCorreo'] as string | null) ?? String(f['registradoPor']),
   }) as ResultadoGuardado;
 
@@ -60,6 +62,7 @@ export function resultadosD1(db: Db): ResultadosRepo {
           inicio: encuentro.inicio,
           duracionMin: encuentro.duracionMin,
           estado: encuentro.estado,
+          fase: sql<Fase>`${encuentro.fase}`,
           disciplinaId: competencia.disciplinaId,
           disciplina: disciplina.nombre,
           rama: competencia.rama,

@@ -1,19 +1,14 @@
 import { z } from 'zod';
-import { ORIGENES_ESCUELA, RAMAS } from '@unsch/domain';
+import { FASES, ORIGENES_ESCUELA, RAMAS } from '@unsch/domain';
 import { ParcialSchema, TablaGrupoSchema } from './resultados';
 import { IndividualPublicoSchema } from './individuales';
+import { ESTADOS_ENCUENTRO_LLAVE } from './fases';
+import { LlavePublicaSchema } from './llaves';
 
 const motivo = z.string().trim().min(3).max(500);
 const iso = z.iso.datetime();
 
-export const ESTADOS_ENCUENTRO = [
-  'SIN_PROGRAMAR',
-  'PROGRAMADO',
-  'REPROGRAMADO',
-  'EN_CURSO',
-  'FINALIZADO',
-  'SUSPENDIDO',
-] as const;
+export const ESTADOS_ENCUENTRO = ESTADOS_ENCUENTRO_LLAVE;
 
 export const SedeSchema = z.object({ id: z.string(), nombre: z.string() });
 
@@ -43,6 +38,7 @@ const Ref = z.object({ id: z.string(), nombre: z.string() });
 export const EncuentroAdminSchema = z.object({
   id: z.string(),
   grupo: z.string().nullable(),
+  fase: z.enum(FASES).default('GRUPOS'),
   ronda: z.number().int(),
   local: Ref,
   visitante: Ref,
@@ -132,13 +128,19 @@ export const DatosPublicosSchema = z.object({
           local: z.number().int(),
           visitante: z.number().int(),
           parciales: z.array(ParcialSchema),
+          /** Solo eliminatoria: desempate [local, visitante] cuando el marcador termina igualado. */
+          desempate: ParcialSchema.nullable().optional(),
         })
         .nullable()
         .optional(),
+      /** GRUPOS o la ronda de la llave; ausente en instantáneas anteriores al Sprint 8. */
+      fase: z.enum(FASES).optional(),
     }),
   ),
   tablas: z.array(TablaGrupoSchema).default([]),
   /** Resultados individuales publicados (Sprint 7). */
   individuales: z.array(IndividualPublicoSchema).default([]),
+  /** Llaves eliminatorias (Sprint 8A). */
+  llaves: z.array(LlavePublicaSchema).default([]),
 });
 export type DatosPublicos = z.infer<typeof DatosPublicosSchema>;

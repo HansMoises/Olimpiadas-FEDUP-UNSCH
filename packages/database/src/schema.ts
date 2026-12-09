@@ -387,6 +387,8 @@ export const resultado = sqliteTable(
     marcadorLocal: integer('marcador_local').notNull(),
     marcadorVisitante: integer('marcador_visitante').notNull(),
     ganador: text('ganador', { enum: ['LOCAL', 'VISITANTE', 'EMPATE'] }).notNull(),
+    /** Solo eliminatoria: desempate [local, visitante] (p. ej. penales) cuando el marcador termina igualado. */
+    desempate: text('desempate', { mode: 'json' }),
     reglaId: text('regla_id')
       .notNull()
       .references(() => reglaCompeticion.id),
@@ -483,5 +485,39 @@ export const resultadoIndividual = sqliteTable(
   (t) => [
     uniqueIndex('resultado_individual_version_uq').on(t.hojaId, t.version),
     index('resultado_individual_estado_idx').on(t.estado),
+  ],
+);
+
+// ── Sprint 8A: llaves eliminatorias ─────────────────────────────────────────
+
+export const llave = sqliteTable('llave', {
+  id: text('id').primaryKey(),
+  competenciaId: text('competencia_id')
+    .notNull()
+    .unique()
+    .references(() => competencia.id),
+  tamano: integer('tamano').notNull(),
+  tercerPuesto: integer('tercer_puesto', { mode: 'boolean' }).notNull(),
+  creadoEn: instante('creado_en'),
+});
+
+/** Cruce de la llave. Solo la primera ronda se fija a mano; el resto lo deriva la sincronización. */
+export const llaveCruce = sqliteTable(
+  'llave_cruce',
+  {
+    id: text('id').primaryKey(),
+    llaveId: text('llave_id')
+      .notNull()
+      .references(() => llave.id),
+    ronda: integer('ronda').notNull(),
+    posicion: integer('posicion').notNull(),
+    tipo: text('tipo', { enum: ['NORMAL', 'TERCER_PUESTO'] }).notNull(),
+    localId: text('local_id').references(() => escuela.id),
+    visitanteId: text('visitante_id').references(() => escuela.id),
+    encuentroId: text('encuentro_id').references(() => encuentro.id),
+  },
+  (t) => [
+    uniqueIndex('llave_cruce_uq').on(t.llaveId, t.tipo, t.ronda, t.posicion),
+    uniqueIndex('llave_cruce_encuentro_uq').on(t.encuentroId),
   ],
 );

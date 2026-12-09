@@ -3,6 +3,7 @@ import { CheckCircle2, Info, Trophy } from 'lucide-react';
 import { EtiquetaDemo } from '../components/EtiquetaDemo';
 import { fechaLima, horaLima, useInstantanea } from '../api/instantanea';
 import { ResultadosIndividuales } from '../components/ResultadosIndividuales';
+import { LlavesPublicas } from '../components/LlavesPublicas';
 
 const RAMA: Record<string, string> = {
   VARONES: 'Varones',
@@ -15,7 +16,7 @@ const RAMA: Record<string, string> = {
 export function Resultados() {
   const estado = useInstantanea();
   const [compSel, setCompSel] = useState('');
-  const [vistaSel, setVista] = useState<'colectivos' | 'individuales' | ''>('');
+  const [vistaSel, setVista] = useState<'colectivos' | 'individuales' | 'llaves' | ''>('');
   const datos = estado.tipo === 'listo' ? estado.datos : null;
 
   const nombre = useMemo(
@@ -61,7 +62,7 @@ export function Resultados() {
             aria-label="Tipo de competencia"
             className="mb-6 inline-flex rounded-lg bg-white p-1 ring-1 ring-borde"
           >
-            {(['colectivos', 'individuales'] as const).map((v) => (
+            {(['colectivos', 'llaves', 'individuales'] as const).map((v) => (
               <button
                 key={v}
                 role="tab"
@@ -69,11 +70,12 @@ export function Resultados() {
                 onClick={() => setVista(v)}
                 className={`min-h-11 rounded-md px-5 text-sm font-bold uppercase tracking-wide ${vista === v ? 'bg-grafito text-white' : 'text-grafito/75'}`}
               >
-                {v === 'colectivos' ? 'Colectivos' : 'Individuales'}
+                {v === 'colectivos' ? 'Colectivos' : v === 'llaves' ? 'Llaves' : 'Individuales'}
               </button>
             ))}
           </div>
         )}
+        {datos && vista === 'llaves' && <LlavesPublicas datos={datos} nombre={nombre} />}
         {datos && vista === 'individuales' && (
           <ResultadosIndividuales datos={datos} nombre={nombre} />
         )}

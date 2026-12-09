@@ -9,6 +9,8 @@ export const RegistrarResultadoSchema = z.object({
   /** true → PENDIENTE de validación; false → BORRADOR. */
   enviar: z.boolean(),
   motivo: z.string().trim().max(500).optional(),
+  /** Solo eliminatoria con marcador igualado: [local, visitante] (p. ej. penales). */
+  desempate: ParcialSchema.nullable().optional(),
 });
 
 export const MotivoSchema = z.object({ motivo: z.string().trim().min(3).max(500) });
@@ -16,6 +18,7 @@ export const MotivoSchema = z.object({ motivo: z.string().trim().min(3).max(500)
 export const CorregirResultadoSchema = z.object({
   parciales: z.array(ParcialSchema).min(1).max(9),
   motivo: z.string().trim().min(3).max(500),
+  desempate: ParcialSchema.nullable().optional(),
 });
 
 export const ResultadoSchema = z.object({
@@ -27,6 +30,7 @@ export const ResultadoSchema = z.object({
   marcadorLocal: z.number().int(),
   marcadorVisitante: z.number().int(),
   ganador: z.enum(['LOCAL', 'VISITANTE', 'EMPATE']),
+  desempate: ParcialSchema.nullable().default(null),
   registradoPor: z.string(),
   registradoEn: z.iso.datetime(),
   validadoPor: z.string().nullable(),

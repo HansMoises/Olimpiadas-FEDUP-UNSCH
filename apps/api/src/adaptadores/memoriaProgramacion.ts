@@ -1,9 +1,13 @@
-import type { EstadoEdicion } from '@unsch/domain';
+import { etiquetaFase, type EstadoEdicion } from '@unsch/domain';
 import type { ReglaPublica } from '@unsch/contracts';
 import {
   ErrorConflicto,
   type ResultadoGuardado,
   type ResultadosRepo,
+  type CruceGuardado,
+  type EncuentroDeLlave,
+  type LlaveGuardada,
+  type LlavesRepo,
   type EncuentroGuardado,
   type Escritura,
   type InfoCompetencia,
@@ -24,7 +28,7 @@ export function programacionEnMemoria(
   s: SemillaProgramacion,
   registrar: (e: Escritura) => void,
   correo: (usuarioId: string) => string = (u) => u,
-): { programacion: ProgramacionRepo; resultados: ResultadosRepo } {
+): { programacion: ProgramacionRepo; resultados: ResultadosRepo; llaves: LlavesRepo } {
   const resultados = new Map<string, ResultadoGuardado>();
   const participacion = new Map<string, string[]>();
   const sorteos = new Map<string, { semilla: string; algoritmo: string; ejecutadoEn: string }>();
@@ -38,7 +42,7 @@ export function programacionEnMemoria(
   const encuentros = new Map<
     string,
     Omit<EncuentroGuardado, 'edicionId' | 'edicionEstado'> & {
-      grupoId: string;
+      grupoId: string | null;
       ronda: number;
       motivoReprogramacion: string | null;
     }
@@ -57,6 +61,7 @@ export function programacionEnMemoria(
     inicio: e.inicio,
     duracionMin: e.duracionMin,
     estado: e.estado,
+    fase: e.fase,
   });
 
   const programacion: ProgramacionRepo = {
@@ -97,6 +102,7 @@ export function programacionEnMemoria(
           duracionMin: 60,
           estado: 'SIN_PROGRAMAR',
           motivoReprogramacion: null,
+          fase: 'GRUPOS',
         });
       }
       registrar(e);
@@ -118,7 +124,10 @@ export function programacionEnMemoria(
           .filter((x) => x.competenciaId === competenciaId)
           .map((x) => ({
             id: x.id,
-            grupo: gs.find((g) => g.id === x.grupoId)?.nombre ?? null,
+            grupo:
+              gs.find((g) => g.id === x.grupoId)?.nombre ??
+              (x.fase === 'GRUPOS' ? null : etiquetaFase(x.fase)),
+            fase: x.fase,
             ronda: x.ronda,
             local: { id: x.localId, nombre: nombre(x.localId) },
             visitante: { id: x.visitanteId, nombre: nombre(x.visitanteId) },
@@ -166,7 +175,10 @@ export function programacionEnMemoria(
         encuentros: [...encuentros.values()].map((x) => ({
           id: x.id,
           competenciaId: x.competenciaId,
-          grupo: grupos.find((g) => g.id === x.grupoId)?.nombre ?? null,
+          grupo:
+            grupos.find((g) => g.id === x.grupoId)?.nombre ??
+            (x.fase === 'GRUPOS' ? null : etiquetaFase(x.fase)),
+          fase: x.fase,
           ronda: x.ronda,
           localId: x.localId,
           visitanteId: x.visitanteId,
@@ -185,6 +197,9 @@ export function programacionEnMemoria(
                   parciales: r.parciales.map(
                     (p: readonly [number, number]) => [p[0], p[1]] as [number, number],
                   ),
+                  desempate: r.desempate
+                    ? ([r.desempate[0], r.desempate[1]] as [number, number])
+                    : null,
                 }
               : null;
           })(),
@@ -270,5 +285,81 @@ export function programacionEnMemoria(
         });
     },
   };
-  return { programacion, resultados: repoResultados };
+  const llavesMem = new Map<
+    string,
+    { id: string; competenciaId: string; tamano: number; tercerPuesto: boolean }
+  >();
+  const cruces = new Map<string, CruceGuardado & { llaveId: string }>();
+  const completar = (l: {
+    id: string;
+    competenciaId: string;
+    tamano: number;
+    tercerPuesto: boolean;
+  }): LlaveGuardada => {
+    const propios = [...cruces.values()].filter((c) => c.llaveId === l.id);
+    const encs: EncuentroDeLlave[] = propios.flatMap((c) => {
+      const e = c.encuentroId ? encuentros.get(c.encuentroId) : undefined;
+      if (!e) return [];
+      const vs = [...resultados.values()].filter((r) => r.encuentroId === e.id);
+      const p = vs.find((r) => r.estado === 'PUBLICADO');
+      return [
+        {
+          id: e.id,
+          localId: e.localId,
+          visitanteId: e.visitanteId,
+          estado: e.estado,
+          inicio: e.inicio,
+          tieneResultados: vs.length > 0,
+          publicado: p
+            ? {
+                marcadorLocal: p.marcadorLocal,
+                marcadorVisitante: p.marcadorVisitante,
+                ganador: p.ganador,
+                desempate: p.desempate,
+              }
+            : null,
+        },
+      ];
+    });
+    return { ...l, cruces: propios.map(({ llaveId: _l, ...c }) => c), encuentros: encs };
+  };
+  const llaves: LlavesRepo = {
+    async llave(competenciaId) {
+      const l = [...llavesMem.values()].find((x) => x.competenciaId === competenciaId);
+      return l ? completar(l) : null;
+    },
+    async llavesDeEdicion(edicionId) {
+      return [...llavesMem.values()]
+        .filter((l) => comp(l.competenciaId)?.edicionId === edicionId)
+        .map(completar);
+    },
+    async equipos(competenciaId) {
+      return (participacion.get(competenciaId) ?? []).map((id) => ({ id, nombre: nombre(id) }));
+    },
+    async crear(l, cs, e) {
+      if ([...llavesMem.values()].some((x) => x.competenciaId === l.competenciaId))
+        throw new ErrorConflicto('llave');
+      llavesMem.set(l.id, l);
+      for (const c of cs) cruces.set(c.id, { ...c, llaveId: l.id });
+      registrar(e);
+    },
+    async aplicar(cambios, e) {
+      for (const id of cambios.eliminados) encuentros.delete(id);
+      for (const n of cambios.nuevos) {
+        encuentros.set(n.id, {
+          ...n,
+          grupoId: null,
+          sedeId: null,
+          inicio: null,
+          duracionMin: 60,
+          estado: 'SIN_PROGRAMAR',
+          motivoReprogramacion: null,
+        });
+      }
+      for (const a of cambios.actualizados) Object.assign(encuentros.get(a.id) ?? {}, a);
+      for (const c of cambios.cruces) Object.assign(cruces.get(c.id) ?? {}, c);
+      registrar(e);
+    },
+  };
+  return { programacion, resultados: repoResultados, llaves };
 }

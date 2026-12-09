@@ -131,3 +131,12 @@ Spec: `specs/resultados-individuales/`. T1–T9 completas.
 - Verificado: 106 pruebas, typecheck, lint, build y flujo real contra D1 local (serie de 3 con DQ, autovalidación 403, publicación v4 sin correos).
 - Las pruebas individuales (p. ej. «50 m libre») se crean desde Catálogo; ninguna se carga como oficial.
 
+## Sprint 8A — Llaves eliminatorias (iniciado 2026-12-09, aprobado)
+Spec: `specs/llaves/`. T1–T9 completas. El Sprint 8 del roadmap («Clasificaciones») se divide en **8A (llaves)** y **8B (medallero, clasificación general, récords y estadísticas, dependientes de PV-03)**.
+- Dominio: propagación pura e idempotente de la llave (2, 4, 8 o 16), con fases (octavos a final), tercer puesto opcional y pases directos (incluidos cruces vacíos).
+- Migración 0007: `llave`, `llave_cruce` y `resultado.desempate`.
+- Sin siembra inventada: la organización elige los cruces de la primera ronda. En eliminatoria, un empate exige **desempate** (p. ej. penales); en grupos, el desempate se rechaza.
+- Sincronización al validar: crea los encuentros cuando ambos rivales se conocen y actualiza los que aún no tienen resultados. Si ya los tienen, marca un **conflicto** visible y no los toca. Los partidos de la llave son encuentros normales (programación, conflictos y validación) y no suman a las tablas de grupo.
+- Web: paso «4. Fase eliminatoria» en Programación (crear la llave y ver el cuadro), desempate en el registro y en la cola de validación, y pestaña pública «Llaves» con el campeón.
+- Verificado: 117 pruebas, typecheck, lint, build y flujo real contra D1 local (semifinal 1–1 con desempate 5–4; la final y el tercer puesto se crean solos; publicación v6).
+

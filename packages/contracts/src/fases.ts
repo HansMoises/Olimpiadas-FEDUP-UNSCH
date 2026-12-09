@@ -1,0 +1,8 @@
+export const ESTADOS_ENCUENTRO_LLAVE = [
+  'SIN_PROGRAMAR',
+  'PROGRAMADO',
+  'REPROGRAMADO',
+  'EN_CURSO',
+  'FINALIZADO',
+  'SUSPENDIDO',
+] as const;
