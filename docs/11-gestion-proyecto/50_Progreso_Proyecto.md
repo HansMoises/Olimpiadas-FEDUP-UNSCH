@@ -118,4 +118,5 @@ Spec: `specs/resultados/`. T1–T9 completas.
 - Público: página «Resultados» (tablas por grupo con aviso de reglas pendientes y finalizados con parciales) y marcador en «Programación».
 - Verificado: 91 pruebas, typecheck, lint, build y flujo real contra D1 local (registro 3–2, autovalidación 403, validación por otro usuario → versión 3 publicada con tabla).
 - ESLint: se permite el prefijo `_` para variables descartadas al desestructurar.
+- 2026-12-09 (autorizado): segunda cuenta para la demostración en staging: rol **VALIDADOR** global en D1 staging (auditado, `sistema-bootstrap`) y agregada a la política de Access «Organizadores autorizados (staging)». Los correos no se guardan en el repositorio. Pendiente: pantalla de gestión de usuarios (hoy los roles se asignan por API).
 
