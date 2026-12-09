@@ -1,9 +1,7 @@
 import { Hono } from 'hono';
 import {
-  DatosPublicosSchema,
   FijarParticipantesSchema,
   FixtureSchema,
-  ManifiestoSchema,
   ParticipantesSchema,
   ProgramarEncuentroSchema,
   PublicacionSchema,
@@ -20,6 +18,7 @@ import {
 } from '@unsch/domain';
 import { z } from 'zod';
 import { crearEscritura, leerCuerpo } from './escritura';
+import { ErrorPublicacion, publicarInstantanea } from './publicar';
 import { exigir, idempotente } from './middlewares';
 import type { Contexto, Dependencias } from './tipos';
 
@@ -279,7 +278,7 @@ export function rutasProgramacion(deps: Dependencias) {
     );
   });
 
-  /** CU-12: genera la instantánea pública. Primero los datos (inmutables), al final el manifiesto. */
+  /** CU-12: genera la instantánea pública. */
   app.post(
     '/publicaciones/:edicionId',
     exigir('programacion.gestionar'),
@@ -287,61 +286,15 @@ export function rutasProgramacion(deps: Dependencias) {
     async (c) => {
       const datos = await leerCuerpo(c, z.object({ motivo: z.string().trim().min(3).max(500) }));
       if (!datos) return c.json({ error: 'datos_invalidos' }, 400);
-      const almacen = deps.almacen(c.env);
-      if (!almacen)
+      try {
         return c.json(
-          { error: 'almacen_no_configurado', mensaje: 'No hay bucket de instantáneas.' },
-          503,
-        );
-      const edicionId = c.req.param('edicionId');
-      const repo = c.var.repos.programacion;
-      const base = await repo.datosPublicos(edicionId);
-      if (!base) return c.json({ error: 'edicion_no_encontrada' }, 404);
-      const version = ((await repo.ultimaPublicacion(edicionId))?.version ?? 0) + 1;
-      const publicadoEn = deps.ahora().toISOString();
-      const instantanea = DatosPublicosSchema.parse({ ...base, version, publicadoEn });
-      const archivo = `datos.v${version}.json`;
-      const json = JSON.stringify(instantanea);
-      await almacen.guardar(`${edicionId}/${archivo}`, json, 'public, max-age=31536000, immutable');
-      const manifiesto = ManifiestoSchema.parse({
-        edicion: edicionId,
-        version,
-        publicadoEn,
-        archivo,
-        demostrativo: instantanea.demostrativo,
-      });
-      await almacen.guardar(
-        `${edicionId}/manifest.json`,
-        JSON.stringify(manifiesto),
-        'public, max-age=15',
-      );
-      const cuerpo = { version, publicadoEn, archivo, encuentros: instantanea.encuentros.length };
-      await repo.registrarPublicacion(
-        {
-          edicionId,
-          version,
-          archivo,
-          bytes: json.length,
-          encuentros: cuerpo.encuentros,
-          publicadoPor: c.var.usuario.id,
-          publicadoEn,
-        },
-        crearEscritura(
-          deps,
-          c,
-          {
-            accion: 'INSTANTANEA_PUBLICADA',
-            entidad: 'publicacion',
-            entidadId: `${edicionId}#${version}`,
-            antes: null,
-            despues: cuerpo,
-            motivo: datos.motivo,
-          },
+          await publicarInstantanea(deps, c, c.req.param('edicionId'), datos.motivo),
           201,
-          cuerpo,
-        ),
-      );
-      return c.json(cuerpo, 201);
+        );
+      } catch (e) {
+        if (e instanceof ErrorPublicacion) return c.json({ error: e.codigo }, e.estado);
+        throw e;
+      }
     },
   );
 

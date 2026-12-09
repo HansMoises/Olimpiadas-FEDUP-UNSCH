@@ -347,3 +347,57 @@ export const publicacion = sqliteTable(
   },
   (t) => [uniqueIndex('publicacion_pk').on(t.edicionId, t.version)],
 );
+
+/** Regla versionada por disciplina (RN-012/013). PROPUESTA hasta que FEDUP la apruebe (PV-04). */
+export const reglaCompeticion = sqliteTable(
+  'regla_competicion',
+  {
+    id: text('id').primaryKey(),
+    disciplinaId: text('disciplina_id')
+      .notNull()
+      .references(() => disciplina.id),
+    version: integer('version').notNull(),
+    formato: text('formato', { enum: ['GOLES', 'PUNTOS', 'SETS'] }).notNull(),
+    puntosVictoria: integer('puntos_victoria').notNull(),
+    puntosEmpate: integer('puntos_empate').notNull(),
+    puntosDerrota: integer('puntos_derrota').notNull(),
+    permiteEmpate: integer('permite_empate', { mode: 'boolean' }).notNull(),
+    desempates: text('desempates', { mode: 'json' }).notNull(),
+    estado: text('estado', { enum: ['PROPUESTA', 'APROBADA'] })
+      .notNull()
+      .default('PROPUESTA'),
+    creadoEn: instante('creado_en'),
+  },
+  (t) => [uniqueIndex('regla_uq').on(t.disciplinaId, t.version)],
+);
+
+/** Resultado versionado (RN-015): nunca se sobrescribe; cada corrección es una fila nueva. */
+export const resultado = sqliteTable(
+  'resultado',
+  {
+    id: text('id').primaryKey(),
+    encuentroId: text('encuentro_id')
+      .notNull()
+      .references(() => encuentro.id),
+    version: integer('version').notNull(),
+    estado: text('estado', {
+      enum: ['BORRADOR', 'PENDIENTE', 'RECHAZADO', 'VALIDADO', 'PUBLICADO', 'CORREGIDO', 'ANULADO'],
+    }).notNull(),
+    parciales: text('parciales', { mode: 'json' }).notNull(),
+    marcadorLocal: integer('marcador_local').notNull(),
+    marcadorVisitante: integer('marcador_visitante').notNull(),
+    ganador: text('ganador', { enum: ['LOCAL', 'VISITANTE', 'EMPATE'] }).notNull(),
+    reglaId: text('regla_id')
+      .notNull()
+      .references(() => reglaCompeticion.id),
+    registradoPor: text('registrado_por').notNull(),
+    registradoEn: text('registrado_en').notNull(),
+    validadoPor: text('validado_por'),
+    validadoEn: text('validado_en'),
+    motivo: text('motivo'),
+  },
+  (t) => [
+    uniqueIndex('resultado_version_uq').on(t.encuentroId, t.version),
+    index('resultado_estado_idx').on(t.estado),
+  ],
+);

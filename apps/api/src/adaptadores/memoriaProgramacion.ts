@@ -1,6 +1,9 @@
 import type { EstadoEdicion } from '@unsch/domain';
+import type { ReglaPublica } from '@unsch/contracts';
 import {
   ErrorConflicto,
+  type ResultadoGuardado,
+  type ResultadosRepo,
   type EncuentroGuardado,
   type Escritura,
   type InfoCompetencia,
@@ -9,16 +12,20 @@ import {
 
 export interface SemillaProgramacion {
   edicionEstado: EstadoEdicion;
-  competencias: Omit<InfoCompetencia, 'edicionEstado'>[];
+  competencias: (Omit<InfoCompetencia, 'edicionEstado'> & { disciplinaId?: string })[];
   escuelas: { id: string; nombre: string }[];
   sedes: { id: string; nombre: string }[];
+  /** Regla vigente por competencia (en D1 se resuelve por disciplina). */
+  reglas?: Record<string, ReglaPublica & { id: string }>;
 }
 
 /** Programación en memoria para pruebas. */
 export function programacionEnMemoria(
   s: SemillaProgramacion,
   registrar: (e: Escritura) => void,
-): ProgramacionRepo {
+  correo: (usuarioId: string) => string = (u) => u,
+): { programacion: ProgramacionRepo; resultados: ResultadosRepo } {
+  const resultados = new Map<string, ResultadoGuardado>();
   const participacion = new Map<string, string[]>();
   const sorteos = new Map<string, { semilla: string; algoritmo: string; ejecutadoEn: string }>();
   const grupos: {
@@ -52,7 +59,7 @@ export function programacionEnMemoria(
     estado: e.estado,
   });
 
-  return {
+  const programacion: ProgramacionRepo = {
     async sedes() {
       return s.sedes;
     },
@@ -167,7 +174,29 @@ export function programacionEnMemoria(
           inicio: x.inicio,
           duracionMin: x.duracionMin,
           estado: x.estado,
+          marcador: (() => {
+            const r = [...resultados.values()].find(
+              (y) => y.encuentroId === x.id && y.estado === 'PUBLICADO',
+            );
+            return r
+              ? {
+                  local: r.marcadorLocal,
+                  visitante: r.marcadorVisitante,
+                  parciales: r.parciales.map(
+                    (p: readonly [number, number]) => [p[0], p[1]] as [number, number],
+                  ),
+                }
+              : null;
+          })(),
         })),
+        grupos: grupos.map((g) => ({
+          competenciaId: g.competenciaId,
+          nombre: g.nombre,
+          escuelaIds: g.escuelaIds,
+        })),
+        reglas: Object.fromEntries(
+          Object.entries(s.reglas ?? {}).map(([k, { id: _id, ...r }]) => [k, r]),
+        ),
       };
     },
     async ultimaPublicacion() {
@@ -182,4 +211,64 @@ export function programacionEnMemoria(
       registrar(e);
     },
   };
+
+  const repoResultados: ResultadosRepo = {
+    async contexto(encuentroId) {
+      const e = encuentros.get(encuentroId);
+      if (!e) return null;
+      return {
+        encuentro: completo(e),
+        disciplinaId: comp(e.competenciaId)?.disciplinaId ?? 'dis',
+        competencia: e.competenciaId,
+        local: nombre(e.localId),
+        visitante: nombre(e.visitanteId),
+        regla: s.reglas?.[e.competenciaId] ?? null,
+      };
+    },
+    async versiones(encuentroId) {
+      return [...resultados.values()]
+        .filter((r) => r.encuentroId === encuentroId)
+        .sort((a, b) => a.version - b.version);
+    },
+    async resultado(id) {
+      return resultados.get(id) ?? null;
+    },
+    async registrar(r, e) {
+      resultados.set(r.id, { ...r, registradoPorCorreo: correo(r.registradoPor) });
+      registrar(e);
+    },
+    async validarYPublicar(id, validadorId, _en, e) {
+      const r = resultados.get(id);
+      if (!r) return;
+      for (const x of resultados.values())
+        if (x.encuentroId === r.encuentroId && x.estado === 'PUBLICADO' && x.id !== id)
+          x.estado = 'CORREGIDO';
+      r.estado = 'PUBLICADO';
+      r.validadoPor = validadorId;
+      const en = encuentros.get(r.encuentroId);
+      if (en) en.estado = 'FINALIZADO';
+      registrar(e);
+    },
+    async rechazar(id, motivo, e) {
+      const r = resultados.get(id);
+      if (r) Object.assign(r, { estado: 'RECHAZADO', motivo });
+      registrar(e);
+    },
+    async pendientes() {
+      return [...resultados.values()]
+        .filter((r) => r.estado === 'PENDIENTE')
+        .map((r) => {
+          const e = encuentros.get(r.encuentroId)!;
+          return {
+            ...r,
+            competencia: e.competenciaId,
+            local: nombre(e.localId),
+            visitante: nombre(e.visitanteId),
+            inicio: e.inicio,
+            formato: s.reglas?.[e.competenciaId]?.formato ?? 'GOLES',
+          };
+        });
+    },
+  };
+  return { programacion, resultados: repoResultados };
 }

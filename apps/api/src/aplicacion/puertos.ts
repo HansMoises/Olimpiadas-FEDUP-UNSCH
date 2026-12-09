@@ -1,5 +1,14 @@
 import type { Alcance, EstadoEdicion, OrigenEscuela, Rol, TipoMarca } from '@unsch/domain';
-import type { Catalogo, DatosPublicos, Edicion, Escuela, Fixture, Prueba } from '@unsch/contracts';
+import type {
+  Catalogo,
+  DatosPublicos,
+  Edicion,
+  Escuela,
+  Fixture,
+  Prueba,
+  ReglaPublica,
+} from '@unsch/contracts';
+import type { EstadoResultado, Ganador, Parcial } from '@unsch/domain';
 
 /** Identidad verificada por el proveedor (Cloudflare Access en staging/producción). */
 export interface Identidad {
@@ -212,7 +221,7 @@ export interface ProgramacionRepo {
     },
     escritura: Escritura,
   ): Promise<void>;
-  datosPublicos(edicionId: string): Promise<Omit<DatosPublicos, 'version' | 'publicadoEn'> | null>;
+  datosPublicos(edicionId: string): Promise<BaseInstantanea | null>;
   ultimaPublicacion(
     edicionId: string,
   ): Promise<{ version: number; publicadoEn: string; encuentros: number } | null>;
@@ -236,8 +245,63 @@ export interface AlmacenInstantaneas {
   leer(clave: string): Promise<{ cuerpo: ReadableStream | string; etag: string } | null>;
 }
 
+/** Lo que el adaptador entrega para construir la instantánea; las tablas se calculan en la aplicación. */
+export interface BaseInstantanea extends Omit<DatosPublicos, 'version' | 'publicadoEn' | 'tablas'> {
+  grupos: { competenciaId: string; nombre: string; escuelaIds: string[] }[];
+  reglas: Record<string, ReglaPublica>;
+}
+
+export interface ResultadoGuardado {
+  id: string;
+  encuentroId: string;
+  version: number;
+  estado: EstadoResultado;
+  parciales: Parcial[];
+  marcadorLocal: number;
+  marcadorVisitante: number;
+  ganador: Ganador;
+  reglaId: string;
+  registradoPor: string;
+  registradoPorCorreo: string;
+  registradoEn: string;
+  validadoPor: string | null;
+  motivo: string | null;
+}
+
+export interface ContextoEncuentro {
+  encuentro: EncuentroGuardado;
+  disciplinaId: string;
+  competencia: string;
+  local: string;
+  visitante: string;
+  regla: (ReglaPublica & { id: string }) | null;
+}
+
+export interface ResultadosRepo {
+  contexto(encuentroId: string): Promise<ContextoEncuentro | null>;
+  versiones(encuentroId: string): Promise<ResultadoGuardado[]>;
+  resultado(id: string): Promise<ResultadoGuardado | null>;
+  registrar(r: Omit<ResultadoGuardado, 'registradoPorCorreo'>, escritura: Escritura): Promise<void>;
+  /** PENDIENTE → PUBLICADO; la versión publicada anterior pasa a CORREGIDO y el encuentro a FINALIZADO (atómico). */
+  validarYPublicar(
+    id: string,
+    validadorId: string,
+    en: string,
+    escritura: Escritura,
+  ): Promise<void>;
+  rechazar(id: string, motivo: string, escritura: Escritura): Promise<void>;
+  pendientes(): Promise<
+    (ResultadoGuardado &
+      Omit<ContextoEncuentro, 'encuentro' | 'disciplinaId' | 'regla'> & {
+        inicio: string | null;
+        formato: ReglaPublica['formato'];
+      })[]
+  >;
+}
+
 export interface Repos {
   catalogo: CatalogoRepo;
+  resultados: ResultadosRepo;
   programacion: ProgramacionRepo;
   identidad: IdentidadRepo;
   auditoria: AuditoriaRepo;

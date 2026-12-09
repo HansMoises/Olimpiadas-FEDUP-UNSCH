@@ -12,6 +12,8 @@ import {
   jornada,
   participacion,
   publicacion,
+  reglaCompeticion,
+  resultado,
   sede,
   sorteo,
 } from '@unsch/database';
@@ -227,6 +229,7 @@ export function programacionD1(db: Db): ProgramacionRepo {
         db
           .select({
             id: competencia.id,
+            disciplinaId: competencia.disciplinaId,
             disciplina: disciplina.nombre,
             tipo: disciplina.tipo,
             rama: competencia.rama,
@@ -255,6 +258,48 @@ export function programacionD1(db: Db): ProgramacionRepo {
           .where(eq(competencia.edicionId, edicionId))
           .orderBy(asc(encuentro.inicio)),
       ]);
+      const [publicados, gruposComp, miembros, reglas] = await Promise.all([
+        db
+          .select({
+            encuentroId: resultado.encuentroId,
+            local: resultado.marcadorLocal,
+            visitante: resultado.marcadorVisitante,
+            parciales: resultado.parciales,
+          })
+          .from(resultado)
+          .innerJoin(encuentro, eq(encuentro.id, resultado.encuentroId))
+          .innerJoin(competencia, eq(competencia.id, encuentro.competenciaId))
+          .where(and(eq(competencia.edicionId, edicionId), eq(resultado.estado, 'PUBLICADO'))),
+        db
+          .select({ id: grupo.id, competenciaId: grupo.competenciaId, nombre: grupo.nombre })
+          .from(grupo)
+          .innerJoin(competencia, eq(competencia.id, grupo.competenciaId))
+          .where(eq(competencia.edicionId, edicionId))
+          .orderBy(asc(grupo.orden)),
+        db
+          .select({ grupoId: grupoParticipante.grupoId, escuelaId: grupoParticipante.escuelaId })
+          .from(grupoParticipante)
+          .innerJoin(grupo, eq(grupo.id, grupoParticipante.grupoId))
+          .innerJoin(competencia, eq(competencia.id, grupo.competenciaId))
+          .where(eq(competencia.edicionId, edicionId)),
+        db.select().from(reglaCompeticion).orderBy(desc(reglaCompeticion.version)),
+      ]);
+      const reglaVigente = (disciplinaId: string) => {
+        const r = reglas.find((x) => x.disciplinaId === disciplinaId);
+        return r
+          ? {
+              formato: r.formato,
+              puntosVictoria: r.puntosVictoria,
+              puntosEmpate: r.puntosEmpate,
+              puntosDerrota: r.puntosDerrota,
+              permiteEmpate: r.permiteEmpate,
+              desempates: r.desempates as (
+                'PUNTOS' | 'DIFERENCIA' | 'A_FAVOR' | 'ENFRENTAMIENTO_DIRECTO'
+              )[],
+              estado: r.estado,
+            }
+          : null;
+      };
       return {
         demostrativo: ed.esDemo,
         edicion: {
@@ -271,8 +316,31 @@ export function programacionD1(db: Db): ProgramacionRepo {
         })),
         escuelas,
         sedes,
-        competencias,
-        encuentros,
+        competencias: competencias.map(({ disciplinaId: _d, ...c }) => c),
+        encuentros: encuentros.map((e) => {
+          const r = publicados.find((x) => x.encuentroId === e.id);
+          return {
+            ...e,
+            marcador: r
+              ? {
+                  local: r.local,
+                  visitante: r.visitante,
+                  parciales: r.parciales as [number, number][],
+                }
+              : null,
+          };
+        }),
+        grupos: gruposComp.map((g) => ({
+          competenciaId: g.competenciaId,
+          nombre: g.nombre,
+          escuelaIds: miembros.filter((m) => m.grupoId === g.id).map((m) => m.escuelaId),
+        })),
+        reglas: Object.fromEntries(
+          competencias.flatMap((c) => {
+            const r = reglaVigente(c.disciplinaId);
+            return r ? [[c.id, r]] : [];
+          }),
+        ),
       };
     },
     async ultimaPublicacion(edicionId) {

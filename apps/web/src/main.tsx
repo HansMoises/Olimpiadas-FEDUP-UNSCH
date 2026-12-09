@@ -11,6 +11,9 @@ import { Escuelas } from './pages/admin/Escuelas';
 import { Catalogo } from './pages/admin/Catalogo';
 import { ProgramacionAdmin } from './pages/admin/ProgramacionAdmin';
 import { Programacion } from './pages/Programacion';
+import { Resultados } from './pages/Resultados';
+import { ResultadosAdmin } from './pages/admin/ResultadosAdmin';
+import { Validacion } from './pages/admin/Validacion';
 
 const raiz = document.getElementById('root');
 if (!raiz) throw new Error('No se encontró #root');
@@ -22,7 +25,7 @@ createRoot(raiz).render(
         <Route element={<LayoutPublico />}>
           <Route index element={<Inicio />} />
           <Route path="programacion" element={<Programacion />} />
-          <Route path="resultados" element={<EnConstruccion titulo="Resultados" />} />
+          <Route path="resultados" element={<Resultados />} />
           <Route path="clasificacion" element={<EnConstruccion titulo="Clasificación general" />} />
           <Route path="medallero" element={<EnConstruccion titulo="Medallero" />} />
           <Route path="*" element={<EnConstruccion titulo="Página no encontrada" />} />
@@ -32,6 +35,8 @@ createRoot(raiz).render(
           <Route path="escuelas" element={<Escuelas />} />
           <Route path="catalogo" element={<Catalogo />} />
           <Route path="programacion" element={<ProgramacionAdmin />} />
+          <Route path="resultados" element={<ResultadosAdmin />} />
+          <Route path="validacion" element={<Validacion />} />
           <Route path="*" element={<EnConstruccion titulo="Módulo en construcción" />} />
         </Route>
       </Routes>

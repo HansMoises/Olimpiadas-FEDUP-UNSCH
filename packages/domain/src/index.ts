@@ -8,3 +8,5 @@ export * from './programacion/sorteo';
 export * from './programacion/fixture';
 export * from './programacion/conflictos';
 export * from './programacion/hora';
+export * from './resultados/marcador';
+export * from './resultados/tabla';

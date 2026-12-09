@@ -49,7 +49,11 @@ export function reposEnMemoria(
 
   const repos: Repos = {
     catalogo: catalogoEnMemoria(inicial.catalogo ?? SEMILLA_VACIA, aplicar),
-    programacion: programacionEnMemoria(inicial.programacion ?? PROGRAMACION_VACIA, aplicar),
+    ...programacionEnMemoria(
+      inicial.programacion ?? PROGRAMACION_VACIA,
+      aplicar,
+      (id) => usuarios.get(id)?.correo ?? id,
+    ),
     identidad: {
       async usuarioPorCorreo(correo) {
         return [...usuarios.values()].find((u) => u.correo === correo) ?? null;

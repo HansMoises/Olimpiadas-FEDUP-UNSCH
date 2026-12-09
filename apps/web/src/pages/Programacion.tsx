@@ -231,7 +231,13 @@ export function Programacion() {
                             </p>
                             <p className="font-semibold">
                               {indices.escuela.get(e.localId)}{' '}
-                              <span className="text-grafito/50">vs</span>{' '}
+                              {e.marcador ? (
+                                <span className="mx-1 font-titular text-xl font-extrabold tabular-nums text-guindo">
+                                  {e.marcador.local} – {e.marcador.visitante}
+                                </span>
+                              ) : (
+                                <span className="text-grafito/50">vs</span>
+                              )}{' '}
                               {indices.escuela.get(e.visitanteId)}
                             </p>
                             <p className="flex items-center gap-1 text-xs text-grafito/70">

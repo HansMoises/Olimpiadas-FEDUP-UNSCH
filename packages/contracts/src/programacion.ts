@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ORIGENES_ESCUELA, RAMAS } from '@unsch/domain';
+import { ParcialSchema, TablaGrupoSchema } from './resultados';
 
 const motivo = z.string().trim().min(3).max(500);
 const iso = z.iso.datetime();
@@ -124,7 +125,17 @@ export const DatosPublicosSchema = z.object({
       inicio: iso.nullable(),
       duracionMin: z.number().int(),
       estado: z.enum(ESTADOS_ENCUENTRO),
+      /** Solo resultados PUBLICADOS (RN-018); ausente en instantáneas anteriores al Sprint 6. */
+      marcador: z
+        .object({
+          local: z.number().int(),
+          visitante: z.number().int(),
+          parciales: z.array(ParcialSchema),
+        })
+        .nullable()
+        .optional(),
     }),
   ),
+  tablas: z.array(TablaGrupoSchema).default([]),
 });
 export type DatosPublicos = z.infer<typeof DatosPublicosSchema>;

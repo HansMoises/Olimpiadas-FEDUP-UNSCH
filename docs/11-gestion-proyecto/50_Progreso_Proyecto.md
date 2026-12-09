@@ -109,3 +109,13 @@ Spec: `specs/programacion/`. T1–T9 completas en local.
 - Verificado: 76 pruebas, typecheck, lint, build y flujo completo contra D1/R2 locales (sorteo 2×4 con 12 partidos, choque de sede 409, reprogramación con motivo, publicación v2 sin datos de usuarios).
 - **Hallazgo:** D1 admite como máximo **100 parámetros por sentencia**; los INSERT de varias filas fallaban con 31 escuelas o 12 partidos. Se insertan fila por fila dentro del mismo batch (atómico). Las pruebas en memoria no detectan este límite: la prueba contra D1 local es obligatoria en cada sprint.
 
+## Sprint 6 — Resultados colectivos, validación y tablas (iniciado 2026-12-09, aprobado)
+Spec: `specs/resultados/`. T1–T9 completas.
+- Dominio: marcador derivado de parciales por formato (GOLES, PUNTOS, SETS; sets empatados y empates no permitidos se rechazan) y tabla de grupo con desempates configurables (puntos, diferencia, a favor, enfrentamiento directo).
+- Migración 0005: `regla_competicion` (versionada, PROPUESTA/APROBADA) y `resultado` (versionado, nunca se sobrescribe). Seed `reglas-propuestas-2027.sql` con reglas **propuestas** (PV-04): futsal y fútbol 3/1/0 con empate; básquet, vóley y frontón 2/0/1 sin empate.
+- API: registrar (permiso con alcance de disciplina; solo encuentros programados), validar = publicar + encuentro FINALIZADO + nueva instantánea (RN-032 con 403 «separacion_de_funciones»), rechazar con motivo, corregir (nueva versión; la anterior pasa a CORREGIDO al validar), cola de validación con `esPropio`. Publicación extraída a un servicio compartido; la instantánea incluye marcadores publicados y tablas calculadas en el dominio.
+- Panel: KPI reales (pendientes de validación, encuentros de hoy en hora de Lima, última publicación). Páginas «Resultados» (registro con vista previa del marcador calculado y corrección con motivo) y «Validación» (validar/rechazar; bloqueo visible para el autor).
+- Público: página «Resultados» (tablas por grupo con aviso de reglas pendientes y finalizados con parciales) y marcador en «Programación».
+- Verificado: 91 pruebas, typecheck, lint, build y flujo real contra D1 local (registro 3–2, autovalidación 403, validación por otro usuario → versión 3 publicada con tabla).
+- ESLint: se permite el prefijo `_` para variables descartadas al desestructurar.
+

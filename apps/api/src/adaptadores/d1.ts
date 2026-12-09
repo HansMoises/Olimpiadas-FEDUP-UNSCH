@@ -1,9 +1,20 @@
-import { and, desc, eq, gt, isNull, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, gte, isNull, lt, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
-import { asignacionRol, auditoria, edicion, idempotencia, schema, usuario } from '@unsch/database';
+import {
+  asignacionRol,
+  auditoria,
+  edicion,
+  encuentro,
+  idempotencia,
+  publicacion,
+  resultado,
+  schema,
+  usuario,
+} from '@unsch/database';
 import { insertsEscritura } from './d1Comun';
 import { catalogoD1 } from './d1Catalogo';
 import { programacionD1 } from './d1Programacion';
+import { resultadosD1 } from './d1Resultados';
 import type { Alcance } from '@unsch/domain';
 import type { AsignacionGuardada, RegistroAuditoria, Repos } from '../aplicacion/puertos';
 
@@ -56,6 +67,7 @@ export function reposD1(d1: D1Database): Repos {
   return {
     catalogo: catalogoD1(db),
     programacion: programacionD1(db),
+    resultados: resultadosD1(db),
     identidad: {
       async usuarioPorCorreo(correo) {
         return (await db.select().from(usuario).where(eq(usuario.correo, correo)).get()) ?? null;
@@ -120,14 +132,35 @@ export function reposD1(d1: D1Database): Repos {
       },
     },
     panel: {
-      async indicadores() {
-        const ed = await db.select({ esDemo: edicion.esDemo }).from(edicion).limit(1).get();
+      async indicadores(hoyLima) {
+        // Día civil de Lima (UTC−5): de 05:00Z de hoy a 05:00Z de mañana.
+        const desde = `${hoyLima}T05:00:00.000Z`;
+        const hasta = new Date(Date.parse(desde) + 86_400_000).toISOString();
+        const [ed, pend, hoy, pub] = await Promise.all([
+          db.select({ esDemo: edicion.esDemo }).from(edicion).limit(1).get(),
+          db
+            .select({ n: sql<number>`count(*)` })
+            .from(resultado)
+            .where(eq(resultado.estado, 'PENDIENTE'))
+            .get(),
+          db
+            .select({ n: sql<number>`count(*)` })
+            .from(encuentro)
+            .where(and(gte(encuentro.inicio, desde), lt(encuentro.inicio, hasta)))
+            .get(),
+          db
+            .select({ version: publicacion.version, publicadoEn: publicacion.publicadoEn })
+            .from(publicacion)
+            .orderBy(desc(publicacion.publicadoEn))
+            .limit(1)
+            .get(),
+        ]);
         return {
-          // Las tablas de encuentros y resultados llegan con EP-05/EP-07; hasta entonces, 0.
-          pendientesValidacion: 0,
-          encuentrosHoy: 0,
+          pendientesValidacion: pend?.n ?? 0,
+          encuentrosHoy: hoy?.n ?? 0,
+          // Los conflictos se impiden al programar (RN-011), por eso no quedan pendientes.
           conflictosProgramacion: 0,
-          ultimaPublicacion: null,
+          ultimaPublicacion: pub ?? null,
           demostrativo: ed?.esDemo ?? true,
         };
       },
