@@ -1,0 +1,13 @@
+{
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.codeActionsOnSave": { "source.fixAll.eslint": "explicit" },
+  "files.eol": "\n",
+  "files.encoding": "utf8",
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "tailwindCSS.experimental.classRegex": [["cva\\(([^)]*)\\)", "[\"'`]([^\"'`]*).*?[\"'`]"]],
+  "cSpell.language": "es,en",
+  "cSpell.words": ["UNSCH", "FEDUP", "Huamanga", "Ayacucho", "Wushu", "Taolu", "Sanda", "Frontón", "Hono", "Drizzle", "Wrangler"],
+  "[markdown]": { "editor.wordWrap": "on" },
+  "search.exclude": { "**/node_modules": true, "**/.wrangler": true, "**/dist": true }
+}

@@ -1,0 +1,21 @@
+{
+  // UNSCH SPORTS — API administrativa. El público lee instantáneas en CDN y nunca invoca este Worker.
+  // Este archivo NO contiene IDs reales: el database_id de abajo es un marcador solo para D1 local.
+  // Crear recursos o desplegar requiere autorización expresa del solicitante (CLAUDE.md).
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "unsch-sports-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "observability": { "enabled": true },
+  "vars": { "APP_ENV": "local" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "unsch-sports-local",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "../../packages/database/migrations",
+    },
+  ],
+}

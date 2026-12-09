@@ -1,0 +1,39 @@
+@import 'tailwindcss';
+
+/* Tokens del sistema de diseño «FEDUP UNSCH 2027 — Guindo Deportivo» (Stitch, assets/1344316742025272591). */
+@theme {
+  --color-guindo: #800020;
+  --color-guindo-profundo: #500d24;
+  --color-guindo-oscuro: #570013;
+  --color-guindo-claro: #a61b46;
+  --color-dorado: #d4af37;
+  --color-dorado-suave: #fed65b;
+  /* Dorado oscuro para texto pequeño sobre blanco (contraste AA). */
+  --color-dorado-texto: #735c00;
+  --color-grafito: #20242c;
+  --color-gris: #f5f6f8;
+  --color-borde: #e6e8ec;
+  --color-oro: #d4af37;
+  --color-plata: #a8a9ad;
+  --color-bronce: #cd7f32;
+  --color-exito: #1e8e3e;
+  --color-envivo: #d93025;
+  --color-alerta: #f29900;
+
+  --font-titular: 'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    @apply bg-gris text-grafito antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-dorado;
+  }
+}
+
+/* Corte diagonal inferior del hero, como en «Pantalla 01 — Inicio». */
+.hero-diagonal {
+  clip-path: polygon(0 0, 100% 0, 100% 88%, 0 100%);
+}

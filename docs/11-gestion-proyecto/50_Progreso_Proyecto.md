@@ -1,0 +1,66 @@
+# 50 — Progreso del proyecto
+
+## Sprint 1 — Prototipado y arquitectura (iniciado el 2026-12-09) · 🔄 En curso
+
+Hecho:
+- Escudo UNSCH aportado por el solicitante y guardado en `assets/logos/institucionales/LOGO_UNSCH.png`.
+- Arquitectura de despliegue (tres planos), C4 de contexto y secuencia resultado → público en `03-arquitectura/15_Arquitectura_Software.md`.
+- Diagrama draw.io: [abrir en el editor](https://app.diagrams.net/) (pegar el Mermaid de la sección 2 del doc 15).
+- Modelo de datos conceptual y ER en `04-base-datos/17_Modelo_Datos.md`.
+- Prompts de las 10 pantallas prioritarias en `02-diseno/Prompts_Stitch_Sprint1.md`.
+
+Bloqueado o pendiente:
+- La generación de pantallas en Stitch vía MCP falla por timeout (INC-STITCH-02). **Decisión del solicitante (2026-12-09): opción (a).** El solicitante genera las pantallas en la web de Stitch con `Prompts_Stitch_Sprint1.md`; el equipo las revisa vía MCP (`list_screens` y HTML) y las documenta.
+- **Decisión del solicitante (2026-12-09):** la referencia visual de todo el sitio es «Pantalla 01 — Inicio» (`ec928944…`), con los logos oficiales que el solicitante añadió en Stitch. El estilo de las pantallas posteriores no le convence; el prefijo de los prompts se reescribió para heredar el estilo de Inicio. Logos locales en PNG y JPG en `assets/logos/institucionales/`.
+- Copiar el original del logotipo FEDUP UNSCH a `assets/logos/institucionales/`.
+- Respuestas a las decisiones del Sprint 0 (ADR-002/004, PV-15/16/17/18, fecha del evento).
+
+## Sprint 0 — Preparación y análisis (2026-12-09) · ✅ Aprobado por el solicitante el 2026-12-09
+
+### Entorno verificado
+| Herramienta | Estado |
+|---|---|
+| Git 2.54.0 | Instalado. **El directorio no es un repositorio** (no inicializado: espera la decisión PV-18) |
+| Node.js v24.16.0 / npm 11.13.0 | Instalados (Node 24 es LTS) |
+| Claude Code 2.1.340 | Activo |
+| VS Code 1.149.0 | Instalado. Ya tiene: Claude Code, ESLint, GitLens, Playwright. Faltan: Prettier, Tailwind CSS IntelliSense, Error Lens, GitHub Actions, REST Client, Markdown All in One, Code Spell Checker (+ español), Draw.io, EditorConfig |
+| `cf` CLI 0.15.0 | Instalado, **sin sesión** |
+| Wrangler | No instalado (se añadirá como devDependency local en el Sprint 2) |
+| GitHub CLI (`gh`) | **No instalado** |
+| MCP Google Stitch | Conectado y operativo |
+| MCP Draw.io | Disponible (para diagramas del Sprint 1) |
+| MCP Cloudflare | Solo el servidor *Developer Platform* (deprecado), sin autenticar. Se usa el `cf` CLI |
+| Playwright / k6 | No instalados (Sprints 2 y 11) |
+
+### Archivos creados
+`CLAUDE.md`, `.gitignore`, `.editorconfig`, `.env.example`, `.vscode/extensions.json`, `.vscode/settings.json`, y en `docs/`: 00, 01, 47, Pendientes_Validacion (00-contexto); 04, 06/07, 08 (01-analisis); 26 (02-diseno); 30 (03-arquitectura); 35 (09-despliegue); 12, 13/14, 40, 48, 50 (11-gestion-proyecto).
+
+### Pendientes del Sprint 0 que pasan al Sprint 1/2
+- Aprobación de ADR-001, 002, 004 y 007.
+- Respuesta a PV-15 (sesión `cf`), PV-16 (R2 y método de pago), PV-17 (identidad) y PV-18 (repositorio).
+- Historias de usuario completas (09), casos de uso (10) y matriz de trazabilidad (11), que se construyen al refinar las épicas.
+
+### Siguiente tarea
+Sprint 1: generar en Stitch, de forma secuencial, las pantallas prioritarias (Programación, Centro de resultados, Detalle de encuentro, Natación, Atletismo, Clasificación, Medallero, Login admin, Panel admin, Registro de resultados y versión móvil 390 del Inicio), más los diagramas de arquitectura (C4, despliegue, ER) en Draw.io.
+
+## Avance Sprint 1 — prototipos (2026-12-09)
+- Las 12 pantallas prioritarias están generadas en Stitch y revisadas (ver `26_Prototipos_Stitch.md`): 01, 02, 03 v2, 04, 05, 06, 07, 08, 09 v2, 10, 11, 12.
+- Pendiente del solicitante en Stitch: borrar los duplicados de la 04 (`76d6e229…`, `70f0e6db…`, `1b206789…`) y, si quiere, la 09 v1 (`ce350cd3…`).
+- Documentación del Sprint 1 redactada: `01-analisis/09_Historias_Usuario.md` (26 HU con CA), `10_Casos_Uso.md` (16 CU, 5 especificados en detalle), `11_Matriz_Trazabilidad.md`, `03-arquitectura/16_Modelo_Dominio.md` (contextos, objetos de valor, agregados, máquina de estados del resultado) y `19_Diagramas_Complementarios.md` (C4 contenedores, CI/CD, secuencia de corrección).
+- **Siguiente: revisión y aprobación del cierre del Sprint 1** por el solicitante. Bloqueantes para el Sprint 2: ADR-002 (R2), ADR-004 (Access o librería), ADR-007 (monorepo), PV-15 (`cf auth login`), PV-18 (repo privado o público).
+
+## Cierre del Sprint 1 (2026-12-09)
+- **Aprobado por el solicitante.** Decisiones: ADR-002 aceptada con condición (R2 solo sin método de pago; si no, Static Assets), ADR-004 aceptada (Cloudflare Access), repositorio privado (PV-18).
+- Siguen abiertos: PV-01 (fecha de inauguración), PV-15 (`cf auth login`), ADR-007 (monorepo con npm workspaces, se confirma al planificar el Sprint 2).
+
+## Sprint 2 — Fundamentos (iniciado 2026-12-09, aprobado por el solicitante)
+Spec: `specs/fundamentos/`. Estado: T1–T10 completas en local.
+- Monorepo npm workspaces; TypeScript 6, Vitest 5, ESLint 10, Prettier 3.
+- `packages/domain`: TiempoCentesimas, DistanciaMilimetros, EstadoParticipacion y máquina de estados del resultado (RN-032, RN-016). 17 pruebas.
+- `packages/contracts`: Zod 4 (salud y manifiesto). `packages/database`: Drizzle 0.45, migraciones 0000 (tablas base) y 0001 (auditoría inmutable por triggers, verificada); datos demo en `seeds/demo.sql`, fuera de las migraciones.
+- `apps/api`: Hono 5 + Wrangler 4; `/api/v1/health` validado por contrato; `/api/v1/admin/*` responde 401 hasta integrar Cloudflare Access (Sprint 3). `wrangler.jsonc` sin IDs reales.
+- `apps/web`: React 19 + Vite 8 + Tailwind 4 + React Router 8; tokens del sistema de diseño de Stitch; layouts público y admin con logos grandes; portada basada en «Pantalla 01 — Inicio».
+- CI: `.github/workflows/ci.yml` listo (lint, typecheck, test, build, guardia de datos en migraciones, migraciones en D1 local); se activa al crear el repositorio privado.
+- Verificado: typecheck, lint, 22 pruebas, build y arranque local de API y web.
+- Notas: `npm audit` reporta 4 vulnerabilidades moderadas en esbuild, solo vía drizzle-kit (herramienta de desarrollo, no llega a producción). El escudo UNSCH pesa 445 KB y se optimizará (WebP) en EP-14. Las fuentes se cargan de Google Fonts; evaluar autoalojarlas.
+- Pendiente del Sprint 2: crear el repositorio privado en GitHub (requiere autorización y `gh` o la web), primer commit, y la verificación de caché de doc 30 §5 (requiere `cf auth login`).

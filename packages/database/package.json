@@ -1,0 +1,20 @@
+{
+  "name": "@unsch/database",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Esquema Drizzle y migraciones de D1",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "generate": "drizzle-kit generate"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.31.11"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.4"
+  }
+}

@@ -1,0 +1,36 @@
+# CI de UNSCH SPORTS (doc 19 §2). Solo verifica: no despliega ni usa secretos de Cloudflare.
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build -w @unsch/web
+      - name: Las migraciones no contienen datos (RN-026)
+        run: |
+          if grep -nI "INSERT" packages/database/migrations/*.sql; then
+            echo "Los datos (demo u oficiales) no van en migraciones; usar packages/database/seeds." && exit 1
+          fi
+      - name: D1 local aplica las migraciones
+        working-directory: apps/api
+        run: npx wrangler d1 migrations apply DB --local
+        env:
+          CI: 'true'

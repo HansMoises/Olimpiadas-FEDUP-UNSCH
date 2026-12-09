@@ -1,0 +1,29 @@
+# Dependencias y builds
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+playwright-report/
+test-results/
+
+# Cloudflare / Wrangler
+.wrangler/
+.dev.vars
+.dev.vars.*
+
+# Secretos y entorno
+.env
+.env.*
+!.env.example
+
+# Respaldos de base de datos (nunca al repositorio)
+backups/
+*.sqlite
+*.sqlite3
+*.db
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+*.log

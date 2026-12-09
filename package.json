@@ -1,0 +1,36 @@
+{
+  "name": "unsch-sports",
+  "private": true,
+  "version": "0.1.0",
+  "description": "18° Juegos Inter Escuelas 2027 FEDUP UNSCH — plataforma web",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "dev:api": "npm run dev -w @unsch/api",
+    "dev:web": "npm run dev -w @unsch/web",
+    "build": "npm run build --workspaces --if-present",
+    "db:migrate:local": "npm run db:migrate:local -w @unsch/api",
+    "db:seed:local": "npm run db:seed:local -w @unsch/api",
+    "db:generate": "npm run generate -w @unsch/database"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}
