@@ -12,3 +12,4 @@ export * from './resultados/marcador';
 export * from './resultados/tabla';
 export * from './resultados/individual';
 export * from './programacion/llave';
+export * from './clasificacion/clasificacion';

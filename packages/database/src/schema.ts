@@ -521,3 +521,30 @@ export const llaveCruce = sqliteTable(
     uniqueIndex('llave_cruce_encuentro_uq').on(t.encuentroId),
   ],
 );
+
+// ── Sprint 8B: regla de clasificación general ───────────────────────────────
+
+/**
+ * Regla de clasificación versionada por edición (RN-019). Empieza vacía: la fórmula la aporta FEDUP (PV-03).
+ * Solo una versión APROBADA permite publicar la clasificación general.
+ */
+export const reglaClasificacion = sqliteTable(
+  'regla_clasificacion',
+  {
+    id: text('id').primaryKey(),
+    edicionId: text('edicion_id')
+      .notNull()
+      .references(() => edicion.id),
+    version: integer('version').notNull(),
+    /** Puntos por puesto en colectivas: posición 1 = índice 0. */
+    puntosColectiva: text('puntos_colectiva', { mode: 'json' }).notNull(),
+    puntosIndividual: text('puntos_individual', { mode: 'json' }).notNull(),
+    bronceSinTercer: text('bronce_sin_tercer', { enum: ['AMBOS_SEMIFINALISTAS', 'NINGUNO'] }),
+    estado: text('estado', { enum: ['PROPUESTA', 'APROBADA'] }).notNull(),
+    creadoPor: text('creado_por').notNull(),
+    creadoEn: text('creado_en').notNull(),
+    aprobadaPor: text('aprobada_por'),
+    aprobadaEn: text('aprobada_en'),
+  },
+  (t) => [uniqueIndex('regla_clasificacion_version_uq').on(t.edicionId, t.version)],
+);

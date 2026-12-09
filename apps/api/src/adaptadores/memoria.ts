@@ -1,6 +1,7 @@
 import type {
   AsignacionGuardada,
   Escritura,
+  ReglaClasificacionGuardada,
   RegistroAuditoria,
   Repos,
   RespuestaIdempotente,
@@ -56,6 +57,30 @@ export function reposEnMemoria(
       aplicar,
       (id) => usuarios.get(id)?.correo ?? id,
     ),
+    clasificacion: (() => {
+      const reglas: ReglaClasificacionGuardada[] = [];
+      return {
+        async reglaVigente(edicionId: string) {
+          return (
+            reglas
+              .filter((r) => r.edicionId === edicionId)
+              .sort((a, b) => b.version - a.version)[0] ?? null
+          );
+        },
+        async guardarRegla(r: ReglaClasificacionGuardada, e: Escritura) {
+          reglas.push({ ...r });
+          aplicar(e);
+        },
+        async aprobar(id: string, por: string, en: string, e: Escritura) {
+          Object.assign(reglas.find((r) => r.id === id) ?? {}, {
+            estado: 'APROBADA',
+            aprobadaPor: por,
+            aprobadaEn: en,
+          });
+          aplicar(e);
+        },
+      };
+    })(),
     individuales: individualesEnMemoria(
       inicial.individuales ?? { pruebas: [], escuelas: [] },
       aplicar,

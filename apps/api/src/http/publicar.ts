@@ -1,5 +1,5 @@
 import type { Context } from 'hono';
-import { construirInstantanea, construirManifiesto } from '../aplicacion/publicacion';
+import { construirConVistaPrevia, construirManifiesto } from '../aplicacion/publicacion';
 import { llavePublica } from '../aplicacion/llaves';
 import { crearEscritura } from './escritura';
 import type { Contexto, Dependencias } from './tipos';
@@ -11,6 +11,31 @@ export class ErrorPublicacion extends Error {
   ) {
     super(codigo);
   }
+}
+
+/** Reúne todo lo publicado de la edición y construye la instantánea (también la usa la vista previa del panel). */
+export async function armarInstantanea(
+  c: Context<Contexto>,
+  edicionId: string,
+  version: number,
+  publicadoEn: string,
+) {
+  const r = c.var.repos;
+  const base = await r.programacion.datosPublicos(edicionId);
+  if (!base) return null;
+  const [individuales, llaves, regla] = await Promise.all([
+    r.individuales.publicados(edicionId),
+    r.llaves.llavesDeEdicion(edicionId),
+    r.clasificacion.reglaVigente(edicionId),
+  ]);
+  return construirConVistaPrevia(
+    base,
+    version,
+    publicadoEn,
+    individuales,
+    llaves.map(llavePublica),
+    regla,
+  );
 }
 
 /**
@@ -27,18 +52,10 @@ export async function publicarInstantanea(
   const almacen = deps.almacen(c.env);
   if (!almacen) throw new ErrorPublicacion(503, 'almacen_no_configurado');
   const repo = c.var.repos.programacion;
-  const base = await repo.datosPublicos(edicionId);
-  if (!base) throw new ErrorPublicacion(404, 'edicion_no_encontrada');
   const version = ((await repo.ultimaPublicacion(edicionId))?.version ?? 0) + 1;
-  const individuales = await c.var.repos.individuales.publicados(edicionId);
-  const llaves = (await c.var.repos.llaves.llavesDeEdicion(edicionId)).map(llavePublica);
-  const datos = construirInstantanea(
-    base,
-    version,
-    deps.ahora().toISOString(),
-    individuales,
-    llaves,
-  );
+  const armado = await armarInstantanea(c, edicionId, version, deps.ahora().toISOString());
+  if (!armado) throw new ErrorPublicacion(404, 'edicion_no_encontrada');
+  const { datos } = armado;
   const archivo = `datos.v${version}.json`;
   const json = JSON.stringify(datos);
   await almacen.guardar(`${edicionId}/${archivo}`, json, 'public, max-age=31536000, immutable');

@@ -57,6 +57,13 @@
       "when": 1796855087878,
       "tag": "0007_llaves",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796855948083,
+      "tag": "0008_clasificacion",
+      "breakpoints": true
     }
   ]
 }

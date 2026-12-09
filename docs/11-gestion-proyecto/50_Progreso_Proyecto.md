@@ -140,3 +140,13 @@ Spec: `specs/llaves/`. T1–T9 completas. El Sprint 8 del roadmap («Clasificaci
 - Web: paso «4. Fase eliminatoria» en Programación (crear la llave y ver el cuadro), desempate en el registro y en la cola de validación, y pestaña pública «Llaves» con el campeón.
 - Verificado: 117 pruebas, typecheck, lint, build y flujo real contra D1 local (semifinal 1–1 con desempate 5–4; la final y el tercer puesto se crean solos; publicación v6).
 
+## Sprint 8B — Medallero, clasificación general, mejores marcas y estadísticas (iniciado 2026-12-09, aprobado)
+Spec: `specs/clasificacion/`. T1–T9 completas.
+- Dominio: puestos de la llave (con o sin tercer puesto), medallero (oros, platas, bronces; empates comparten posición) y clasificación general con la regla configurada.
+- Migración 0008: `regla_clasificacion` versionada por edición. **Empieza vacía**: la fórmula la ingresa la organización con el dato de FEDUP (PV-03). Estado PROPUESTA hasta que el ADMIN la aprueba con el acta; solo entonces se publica la clasificación general (RN-019, HU-070 CA1).
+- El bronce sin partido por el tercer puesto lo define la regla (ambos semifinalistas o ninguno); mientras no se defina, queda pendiente y se avisa.
+- La instantánea suma `medallero`, `podios`, `clasificacion` (null sin aprobación), `reglaClasificacion`, `mejoresMarcas` (mejor marca de la edición por prueba, «por validar»; sin récords históricos inventados, PV-10) y `estadisticas` por escuela.
+- Web: panel «Clasificación» (regla, aprobación y vista previa) y páginas públicas «Medallero» (podios y filtro) y «Clasificación» (general o aviso, mejores marcas y estadísticas).
+- Rendimiento: el panel se carga en un fragmento aparte (`AppAdmin`, 17 kB gzip) y el sitio público no lo descarga.
+- Verificado: 128 pruebas, typecheck, lint, build y flujo real contra D1 local.
+

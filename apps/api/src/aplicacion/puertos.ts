@@ -1,5 +1,6 @@
 import type { Alcance, EstadoEdicion, OrigenEscuela, Rol, TipoMarca } from '@unsch/domain';
 import type {
+  BloquesClasificacion,
   CalculadoIndividual,
   Catalogo,
   DatosPublicos,
@@ -12,7 +13,14 @@ import type {
   Prueba,
   ReglaPublica,
 } from '@unsch/contracts';
-import type { EstadoResultado, Fase, Ganador, Parcial, TipoCruce } from '@unsch/domain';
+import type {
+  BronceSinTercer,
+  EstadoResultado,
+  Fase,
+  Ganador,
+  Parcial,
+  TipoCruce,
+} from '@unsch/domain';
 
 /** Identidad verificada por el proveedor (Cloudflare Access en staging/producción). */
 export interface Identidad {
@@ -253,7 +261,7 @@ export interface AlmacenInstantaneas {
 /** Lo que el adaptador entrega para construir la instantánea; las tablas se calculan en la aplicación. */
 export interface BaseInstantanea extends Omit<
   DatosPublicos,
-  'version' | 'publicadoEn' | 'tablas' | 'individuales' | 'llaves'
+  'version' | 'publicadoEn' | 'tablas' | 'individuales' | 'llaves' | keyof BloquesClasificacion
 > {
   grupos: { competenciaId: string; nombre: string; escuelaIds: string[] }[];
   reglas: Record<string, ReglaPublica>;
@@ -456,8 +464,31 @@ export interface LlavesRepo {
   aplicar(cambios: CambiosLlave, escritura: Escritura): Promise<void>;
 }
 
+// ── Clasificación general (Sprint 8B) ───────────────────────────────────────
+
+export interface ReglaClasificacionGuardada {
+  id: string;
+  edicionId: string;
+  version: number;
+  puntosColectiva: number[];
+  puntosIndividual: number[];
+  bronceSinTercer: BronceSinTercer | null;
+  estado: 'PROPUESTA' | 'APROBADA';
+  creadoPor: string;
+  creadoEn: string;
+  aprobadaPor: string | null;
+  aprobadaEn: string | null;
+}
+
+export interface ClasificacionRepo {
+  reglaVigente(edicionId: string): Promise<ReglaClasificacionGuardada | null>;
+  guardarRegla(r: ReglaClasificacionGuardada, escritura: Escritura): Promise<void>;
+  aprobar(id: string, por: string, en: string, escritura: Escritura): Promise<void>;
+}
+
 export interface Repos {
   catalogo: CatalogoRepo;
+  clasificacion: ClasificacionRepo;
   llaves: LlavesRepo;
   individuales: IndividualesRepo;
   resultados: ResultadosRepo;

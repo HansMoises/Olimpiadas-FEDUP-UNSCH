@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   LayoutDashboard,
   Library,
+  Medal,
   School,
   ScrollText,
   Timer,
@@ -25,6 +26,7 @@ const MENU = [
   { ruta: '/admin/resultados', etiqueta: 'Resultados', icono: Trophy },
   { ruta: '/admin/individuales', etiqueta: 'Individuales', icono: Timer },
   { ruta: '/admin/validacion', etiqueta: 'Validación', icono: ClipboardCheck },
+  { ruta: '/admin/clasificacion', etiqueta: 'Clasificación', icono: Medal },
   { ruta: '/admin/auditoria', etiqueta: 'Auditoría', icono: ScrollText },
 ] as const;
 

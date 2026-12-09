@@ -4,6 +4,7 @@ import { ParcialSchema, TablaGrupoSchema } from './resultados';
 import { IndividualPublicoSchema } from './individuales';
 import { ESTADOS_ENCUENTRO_LLAVE } from './fases';
 import { LlavePublicaSchema } from './llaves';
+import { BloquesClasificacionSchema } from './clasificacion';
 
 const motivo = z.string().trim().min(3).max(500);
 const iso = z.iso.datetime();
@@ -83,7 +84,7 @@ export type Publicacion = z.infer<typeof PublicacionSchema>;
 /**
  * `datos.vN.json`: lo único que lee el público. Sin correos, sin ids de usuario, sin datos personales (RN-030).
  */
-export const DatosPublicosSchema = z.object({
+const DatosPublicosBase = z.object({
   version: z.number().int().positive(),
   publicadoEn: iso,
   demostrativo: z.boolean(),
@@ -143,4 +144,5 @@ export const DatosPublicosSchema = z.object({
   /** Llaves eliminatorias (Sprint 8A). */
   llaves: z.array(LlavePublicaSchema).default([]),
 });
+export const DatosPublicosSchema = DatosPublicosBase.extend(BloquesClasificacionSchema.shape);
 export type DatosPublicos = z.infer<typeof DatosPublicosSchema>;

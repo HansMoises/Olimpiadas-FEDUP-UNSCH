@@ -6,3 +6,4 @@ export * from './programacion';
 export * from './resultados';
 export * from './individuales';
 export * from './llaves';
+export * from './clasificacion';

@@ -17,6 +17,7 @@ import { programacionD1 } from './d1Programacion';
 import { resultadosD1 } from './d1Resultados';
 import { individualesD1 } from './d1Individuales';
 import { llavesD1 } from './d1Llaves';
+import { clasificacionD1 } from './d1Clasificacion';
 import type { Alcance } from '@unsch/domain';
 import type { AsignacionGuardada, RegistroAuditoria, Repos } from '../aplicacion/puertos';
 
@@ -72,6 +73,7 @@ export function reposD1(d1: D1Database): Repos {
     resultados: resultadosD1(db),
     individuales: individualesD1(db),
     llaves: llavesD1(db),
+    clasificacion: clasificacionD1(db),
     identidad: {
       async usuarioPorCorreo(correo) {
         return (await db.select().from(usuario).where(eq(usuario.correo, correo)).get()) ?? null;

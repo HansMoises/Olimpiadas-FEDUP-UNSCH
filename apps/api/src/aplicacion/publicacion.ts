@@ -6,7 +6,8 @@ import {
 } from '@unsch/contracts';
 import type { IndividualPublico, LlavePublica } from '@unsch/contracts';
 import { calcularTabla } from '@unsch/domain';
-import type { BaseInstantanea } from './puertos';
+import { construirBloques } from './clasificacion';
+import type { BaseInstantanea, ReglaClasificacionGuardada } from './puertos';
 
 /** Tablas de grupo con los resultados PUBLICADOS (RN-017/018), según la regla vigente de cada competencia. */
 export function construirTablas(base: BaseInstantanea): TablaGrupo[] {
@@ -50,11 +51,24 @@ export function construirInstantanea(
   publicadoEn: string,
   individuales: IndividualPublico[] = [],
   llaves: LlavePublica[] = [],
+  regla: ReglaClasificacionGuardada | null = null,
 ): DatosPublicos {
+  return construirConVistaPrevia(base, version, publicadoEn, individuales, llaves, regla).datos;
+}
+
+/** Igual que `construirInstantanea`, pero devuelve también la clasificación de vista previa para el panel. */
+export function construirConVistaPrevia(
+  base: BaseInstantanea,
+  version: number,
+  publicadoEn: string,
+  individuales: IndividualPublico[],
+  llaves: LlavePublica[],
+  regla: ReglaClasificacionGuardada | null,
+) {
   const { grupos: _g, reglas: _r, ...publico } = base;
   void _g;
   void _r;
-  return DatosPublicosSchema.parse({
+  const sinBloques = DatosPublicosSchema.parse({
     ...publico,
     version,
     publicadoEn,
@@ -62,6 +76,8 @@ export function construirInstantanea(
     individuales,
     llaves,
   });
+  const { bloques, vistaPrevia } = construirBloques(sinBloques, regla);
+  return { datos: DatosPublicosSchema.parse({ ...sinBloques, ...bloques }), vistaPrevia };
 }
 
 export function construirManifiesto(edicion: string, d: DatosPublicos, archivo: string) {
