@@ -1,32 +1,43 @@
 import { Hono } from 'hono';
 import { SaludSchema, type Salud } from '@unsch/contracts';
+import { reposD1 } from './adaptadores/d1';
+import { verificadorAccess, verificadorDesarrollo } from './adaptadores/access';
+import { rutasAdmin } from './http/rutasAdmin';
+import type { Contexto, Dependencias } from './http/tipos';
 
-type Entorno = Salud['entorno'];
+export type { Dependencias } from './http/tipos';
 
-export interface Dependencias {
-  /** Reloj inyectable (puerto `Reloj`, doc 16 §5) para pruebas deterministas. */
-  ahora: () => Date;
-}
+/** Selección de adaptadores por entorno. Falla cerrada: fuera de local, sin Access configurado no hay acceso. */
+export const dependenciasPorDefecto: Dependencias = {
+  ahora: () => new Date(),
+  generarId: () => crypto.randomUUID(),
+  verificador: (env) => {
+    if (env.APP_ENV === 'local') return verificadorDesarrollo();
+    const vars = env as unknown as Record<string, unknown>;
+    const dominio =
+      typeof vars['ACCESS_TEAM_DOMAIN'] === 'string' ? vars['ACCESS_TEAM_DOMAIN'] : '';
+    const aud = typeof vars['ACCESS_AUD'] === 'string' ? vars['ACCESS_AUD'] : '';
+    return dominio && aud ? verificadorAccess({ dominioEquipo: dominio, audiencia: aud }) : null;
+  },
+  repos: (env) => reposD1(env.DB),
+};
 
-export function crearApp(deps: Dependencias = { ahora: () => new Date() }) {
-  const app = new Hono<{ Bindings: Env }>().basePath('/api/v1');
+export function crearApp(deps: Dependencias = dependenciasPorDefecto) {
+  const app = new Hono<Contexto>().basePath('/api/v1');
 
   app.get('/health', (c) => {
-    const entorno = (c.env?.APP_ENV ?? 'local') as Entorno;
-    const cuerpo = SaludSchema.parse({
-      status: 'ok',
-      servicio: 'unsch-fedup-api',
-      entorno,
-      instante: deps.ahora().toISOString(),
-    });
-    return c.json(cuerpo);
+    const entorno = (c.env?.APP_ENV ?? 'local') as Salud['entorno'];
+    return c.json(
+      SaludSchema.parse({
+        status: 'ok',
+        servicio: 'unsch-fedup-api',
+        entorno,
+        instante: deps.ahora().toISOString(),
+      }),
+    );
   });
 
-  // Rutas administrativas reservadas: Cloudflare Access (ADR-004) se integra en el Sprint 3.
-  // Hasta entonces responden 401 para que nada quede expuesto por accidente.
-  app.all('/admin/*', (c) =>
-    c.json({ error: 'no_autenticado', mensaje: 'Se requiere identidad (Cloudflare Access).' }, 401),
-  );
+  app.route('/admin', rutasAdmin(deps));
 
   app.notFound((c) => c.json({ error: 'no_encontrado' }, 404));
   app.onError((err, c) => {

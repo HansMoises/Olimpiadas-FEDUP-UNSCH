@@ -73,3 +73,14 @@ Spec: `specs/fundamentos/`. Estado: T1–T10 completas en local.
 - **Cerrado por decisión del solicitante**, con dos verificaciones diferidas: doc 30 §6 n.º 2 (Cache Rule de R2 con dominio propio: requiere autorizar el registro DNS `olimpiadas-dev`) y n.º 4 (k6: requiere autorizar su instalación). Deben completarse antes del hito H3 (MVP de competencia).
 - Siguiente: planificar el Sprint 3 (EP-02: identidad con Cloudflare Access, RBAC, auditoría y dashboard) y esperar aprobación.
 
+## Sprint 3 — Identidad, RBAC, auditoría y panel (iniciado 2026-12-09, aprobado)
+Spec: `specs/identidad/`. Estado: T1–T10 completas **en local**.
+- Dominio: 7 roles, 14 permisos, alcances GLOBAL/ESCUELA/DISCIPLINA y `puede()` puro (registrar y validar en roles distintos).
+- Migración 0002: `usuario`, `asignacion_rol` (se revoca, no se borra; CHECK de coherencia del alcance) e `idempotencia` (24 h).
+- API hexagonal: puertos, adaptadores en memoria y D1 (escrituras atómicas con `batch`: cambio + auditoría + respuesta idempotente), verificador de Cloudflare Access (jose, RS256, emisor/audiencia/expiración) y verificador de desarrollo solo con `APP_ENV = local`. Falla cerrada: sin Access configurado, `/admin/*` → 503.
+- Endpoints: `GET /admin/yo`, `GET /admin/panel`, `GET /admin/auditoria` (solo ADMIN), `POST`/`DELETE /admin/usuarios/{id}/roles` (ADMIN, idempotentes y auditados; un admin no puede quitarse su propio ADMIN).
+- Web: cliente tipado con los contratos, panel P10 con KPI y actividad auditada, pantalla «Sin acceso» (401/403/503) y selector de usuario demo solo en `vite dev`.
+- Verificado: 44 pruebas (incluye JWT firmados con claves generadas, caducados, de otra audiencia y otra clave), typecheck, lint, build y prueba manual contra D1 local (401/403/201/replay/409, una sola entrada de auditoría por clave).
+- Pendiente con autorización: activar Cloudflare Zero Trust (riesgo R-20: puede pedir método de pago), crear la aplicación de Access para staging, aplicar la migración 0002 en D1 staging y desplegar. Mientras tanto, staging responde 503 en `/admin/*`.
+- Nota operativa: en Windows, detener una tarea de `wrangler dev` deja procesos `workerd` huérfanos que bloquean `.wrangler/state`; hay que cerrarlos antes de recrear la base local.
+

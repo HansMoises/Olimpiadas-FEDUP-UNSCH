@@ -6,6 +6,7 @@ import { LayoutPublico } from './layouts/LayoutPublico';
 import { LayoutAdmin } from './layouts/LayoutAdmin';
 import { Inicio } from './pages/Inicio';
 import { EnConstruccion } from './pages/EnConstruccion';
+import { Panel } from './pages/admin/Panel';
 
 const raiz = document.getElementById('root');
 if (!raiz) throw new Error('No se encontró #root');
@@ -23,7 +24,8 @@ createRoot(raiz).render(
           <Route path="*" element={<EnConstruccion titulo="Página no encontrada" />} />
         </Route>
         <Route path="admin" element={<LayoutAdmin />}>
-          <Route index element={<EnConstruccion titulo="Panel administrativo" />} />
+          <Route index element={<Panel />} />
+          <Route path="*" element={<EnConstruccion titulo="Módulo en construcción" />} />
         </Route>
       </Routes>
     </BrowserRouter>

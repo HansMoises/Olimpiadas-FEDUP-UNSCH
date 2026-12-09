@@ -10,3 +10,14 @@ INSERT INTO `escuela` (`id`, `codigo`, `nombre`, `es_demo`) VALUES
   ('esc-demo-02', 'DEMO-02', 'Escuela demostrativa 02', 1),
   ('esc-demo-03', 'DEMO-03', 'Escuela demostrativa 03', 1),
   ('esc-demo-04', 'DEMO-04', 'Escuela demostrativa 04', 1);
+
+-- Usuarios demostrativos para desarrollo local (identidad simulada con la cabecera X-Dev-Usuario).
+INSERT INTO `usuario` (`id`, `correo`, `nombre`) VALUES
+  ('usr-demo-admin', 'admin@fedup.demo', 'Administrador demo'),
+  ('usr-demo-registra', 'registra@fedup.demo', 'Registrador demo'),
+  ('usr-demo-valida', 'valida@fedup.demo', 'Validador demo'),
+  ('usr-demo-nuevo', 'nuevo@fedup.demo', 'Usuario sin rol');
+INSERT INTO `asignacion_rol` (`id`, `usuario_id`, `rol`, `alcance_tipo`, `alcance_id`, `otorgada_por`) VALUES
+  ('asg-demo-1', 'usr-demo-admin', 'ADMIN', 'GLOBAL', NULL, 'semilla'),
+  ('asg-demo-2', 'usr-demo-registra', 'REGISTRADOR', 'GLOBAL', NULL, 'semilla'),
+  ('asg-demo-3', 'usr-demo-valida', 'VALIDADOR', 'GLOBAL', NULL, 'semilla');

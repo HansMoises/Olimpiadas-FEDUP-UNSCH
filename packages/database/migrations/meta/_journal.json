@@ -15,6 +15,13 @@
       "when": 1796831387218,
       "tag": "0001_auditoria_inmutable",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796834891857,
+      "tag": "0002_identidad",
+      "breakpoints": true
     }
   ]
 }

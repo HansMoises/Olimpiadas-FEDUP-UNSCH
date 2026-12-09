@@ -97,3 +97,69 @@ export const auditoria = sqliteTable(
     check('auditoria_accion_no_vacia', sql`length(${t.accion}) > 0`),
   ],
 );
+
+/** Personal con acceso al panel. La identidad la da Cloudflare Access (ADR-004); aquí solo se autoriza. */
+export const usuario = sqliteTable(
+  'usuario',
+  {
+    id: text('id').primaryKey(),
+    /** Correo en minúsculas, tal como lo entrega Access. */
+    correo: text('correo').notNull(),
+    nombre: text('nombre'),
+    activo: integer('activo', { mode: 'boolean' }).notNull().default(true),
+    creadoEn: instante('creado_en'),
+  },
+  (t) => [uniqueIndex('usuario_correo_uq').on(t.correo)],
+);
+
+/** Rol con alcance (RF-032). Se revoca, nunca se borra (trazabilidad). */
+export const asignacionRol = sqliteTable(
+  'asignacion_rol',
+  {
+    id: text('id').primaryKey(),
+    usuarioId: text('usuario_id')
+      .notNull()
+      .references(() => usuario.id),
+    rol: text('rol', {
+      enum: [
+        'ADMIN',
+        'ORGANIZADOR',
+        'COORDINADOR',
+        'DELEGADO',
+        'REGISTRADOR',
+        'VALIDADOR',
+        'COMUNICACIONES',
+      ],
+    }).notNull(),
+    alcanceTipo: text('alcance_tipo', { enum: ['GLOBAL', 'ESCUELA', 'DISCIPLINA'] }).notNull(),
+    /** id de escuela o disciplina según `alcance_tipo`; nulo si es GLOBAL. */
+    alcanceId: text('alcance_id'),
+    otorgadaPor: text('otorgada_por').notNull(),
+    otorgadaEn: instante('otorgada_en'),
+    revocadaPor: text('revocada_por'),
+    revocadaEn: text('revocada_en'),
+  },
+  (t) => [
+    index('asignacion_usuario_idx').on(t.usuarioId),
+    check(
+      'asignacion_alcance_coherente',
+      sql`(${t.alcanceTipo} = 'GLOBAL' AND ${t.alcanceId} IS NULL) OR (${t.alcanceTipo} <> 'GLOBAL' AND ${t.alcanceId} IS NOT NULL)`,
+    ),
+  ],
+);
+
+/** RN-029: respuesta guardada por clave de idempotencia (caduca a las 24 h). */
+export const idempotencia = sqliteTable(
+  'idempotencia',
+  {
+    clave: text('clave').notNull(),
+    usuarioId: text('usuario_id').notNull(),
+    /** SHA-256 de método + ruta + cuerpo: la misma clave con otro cuerpo es un conflicto. */
+    huella: text('huella').notNull(),
+    estadoHttp: integer('estado_http').notNull(),
+    respuesta: text('respuesta').notNull(),
+    creadoEn: instante('creado_en'),
+    caducaEn: text('caduca_en').notNull(),
+  },
+  (t) => [uniqueIndex('idempotencia_pk').on(t.usuarioId, t.clave)],
+);

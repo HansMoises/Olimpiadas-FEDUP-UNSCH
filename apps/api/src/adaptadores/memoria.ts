@@ -1,0 +1,89 @@
+import type {
+  AsignacionGuardada,
+  Escritura,
+  RegistroAuditoria,
+  Repos,
+  RespuestaIdempotente,
+  Usuario,
+} from '../aplicacion/puertos';
+
+/** Repositorios en memoria para pruebas. Imitan la atomicidad y la inmutabilidad de la auditoría. */
+export function reposEnMemoria(
+  inicial: { usuarios?: Usuario[]; asignaciones?: AsignacionGuardada[] } = {},
+) {
+  const usuarios = new Map((inicial.usuarios ?? []).map((u) => [u.id, u]));
+  const asignaciones = new Map((inicial.asignaciones ?? []).map((a) => [a.id, { ...a }]));
+  const auditoria: RegistroAuditoria[] = [];
+  const idem = new Map<string, RespuestaIdempotente>();
+
+  const aplicar = (e: Escritura) => {
+    const autor = usuarios.get(e.evento.usuarioId);
+    auditoria.push({
+      ...e.evento,
+      id: auditoria.length + 1,
+      usuario: autor?.correo ?? e.evento.usuarioId,
+    });
+    idem.set(`${e.idempotencia.usuarioId}:${e.idempotencia.clave}`, e.idempotencia);
+  };
+
+  const repos: Repos = {
+    identidad: {
+      async usuarioPorCorreo(correo) {
+        return [...usuarios.values()].find((u) => u.correo === correo) ?? null;
+      },
+      async usuarioPorId(id) {
+        return usuarios.get(id) ?? null;
+      },
+      async asignacionesVigentes(usuarioId) {
+        return [...asignaciones.values()].filter((a) => a.usuarioId === usuarioId && !a.revocadaEn);
+      },
+      async asignacionPorId(id) {
+        return asignaciones.get(id) ?? null;
+      },
+      async otorgarRol(a, e) {
+        asignaciones.set(a.id, {
+          id: a.id,
+          usuarioId: a.usuarioId,
+          rol: a.rol,
+          alcance: a.alcance,
+          revocadaEn: null,
+        });
+        aplicar(e);
+      },
+      async revocarRol(id, _por, en, e) {
+        const a = asignaciones.get(id);
+        if (a) a.revocadaEn = en;
+        aplicar(e);
+      },
+    },
+    auditoria: {
+      async recientes(limite) {
+        return auditoria.slice(-limite).reverse();
+      },
+      async pagina(antesDe, limite) {
+        return auditoria
+          .filter((r) => antesDe === null || r.id < antesDe)
+          .slice(-limite)
+          .reverse();
+      },
+    },
+    idempotencia: {
+      async buscar(usuarioId, clave, ahora) {
+        const r = idem.get(`${usuarioId}:${clave}`);
+        return r && r.caducaEn > ahora ? r : null;
+      },
+    },
+    panel: {
+      async indicadores() {
+        return {
+          pendientesValidacion: 0,
+          encuentrosHoy: 0,
+          conflictosProgramacion: 0,
+          ultimaPublicacion: null,
+          demostrativo: true,
+        };
+      },
+    },
+  };
+  return { repos, auditoria, asignaciones };
+}

@@ -7,6 +7,6 @@ export default defineConfig({
   server: {
     port: 5173,
     // En local, /api se redirige al Worker de `wrangler dev` (solo el panel admin lo usa).
-    proxy: { '/api': 'http://localhost:8787' },
+    proxy: { '/api': 'http://127.0.0.1:8787' },
   },
 });

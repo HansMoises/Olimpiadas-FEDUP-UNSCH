@@ -34,7 +34,8 @@ Monorepo npm workspaces (`apps/web`, `apps/api`, `packages/{domain,contracts,dat
 - `npm run dev:api` (Wrangler, http://localhost:8787) · `npm run dev:web` (Vite, http://localhost:5173, proxy `/api`)
 - `npm run db:migrate:local` · `npm run db:seed:local` (datos demo, solo local) · `npm run db:generate` (Drizzle)
 - Tras cambiar `apps/api/wrangler.jsonc`: `npm run types -w @unsch/api`.
+- Identidad local: la API acepta `X-Dev-Usuario: <correo>` solo con `APP_ENV=local` (usuarios demo `admin|registra|valida|nuevo@fedup.demo` en la semilla). En staging/producción solo Cloudflare Access.
 - Los datos nunca van en migraciones (CI lo verifica); los demo están en `packages/database/seeds/`.
 
 ## Estado
-Sprints 0, 1 y 2 cerrados (Sprint 2 con 2 verificaciones de caché diferidas). Staging: https://unsch-fedup-api-staging.hans-garcia-27.workers.dev. Siguiente: Sprint 3 (identidad), pendiente de aprobación. Ver 50_Progreso_Proyecto.md.
+Sprints 0, 1 y 2 cerrados (Sprint 2 con 2 verificaciones de caché diferidas). Staging: https://unsch-fedup-api-staging.hans-garcia-27.workers.dev. Sprint 3 (identidad) completo en local; falta activar Access en staging (requiere autorización). Ver 50_Progreso_Proyecto.md.

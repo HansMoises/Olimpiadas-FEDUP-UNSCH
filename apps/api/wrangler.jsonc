@@ -25,7 +25,8 @@
       "name": "unsch-fedup-api-staging",
       "workers_dev": true,
       "preview_urls": false,
-      "vars": { "APP_ENV": "staging" },
+      // Access (ADR-004): vacías hasta activar Zero Trust con autorización. Vacías = /admin/* responde 503 (falla cerrada).
+      "vars": { "APP_ENV": "staging", "ACCESS_TEAM_DOMAIN": "", "ACCESS_AUD": "" },
       // La web se sirve como Static Assets: esas solicitudes no invocan el Worker (doc 30, verificación 1).
       "assets": {
         "directory": "../web/dist",
