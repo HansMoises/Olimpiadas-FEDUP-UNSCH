@@ -40,6 +40,10 @@ export const escuela = sqliteTable(
     codigo: text('codigo').notNull(),
     nombre: text('nombre').notNull(),
     facultad: text('facultad'),
+    /** APORTADA = lista del solicitante pendiente de validación (PV-10); OFICIAL = validada. */
+    origen: text('origen', { enum: ['APORTADA', 'OFICIAL'] })
+      .notNull()
+      .default('APORTADA'),
     activa: integer('activa', { mode: 'boolean' }).notNull().default(true),
     esDemo: esDemo(),
     creadoEn: instante('creado_en'),
@@ -162,4 +166,73 @@ export const idempotencia = sqliteTable(
     caducaEn: text('caduca_en').notNull(),
   },
   (t) => [uniqueIndex('idempotencia_pk').on(t.usuarioId, t.clave)],
+);
+
+export const categoria = sqliteTable(
+  'categoria',
+  {
+    id: text('id').primaryKey(),
+    /** Definida por el reglamento (PV-05); «Única» mientras no se valide. */
+    nombre: text('nombre').notNull(),
+    creadoEn: instante('creado_en'),
+  },
+  (t) => [uniqueIndex('categoria_nombre_uq').on(t.nombre)],
+);
+
+/** Edición + disciplina + rama + categoría: se inscribe, sortea y programa (spec catálogo). */
+export const competencia = sqliteTable(
+  'competencia',
+  {
+    id: text('id').primaryKey(),
+    edicionId: text('edicion_id')
+      .notNull()
+      .references(() => edicion.id),
+    disciplinaId: text('disciplina_id')
+      .notNull()
+      .references(() => disciplina.id),
+    rama: text('rama', { enum: ['VARONES', 'MUJERES', 'MIXTO', 'POR_DEFINIR'] }).notNull(),
+    categoriaId: text('categoria_id')
+      .notNull()
+      .references(() => categoria.id),
+    activa: integer('activa', { mode: 'boolean' }).notNull().default(true),
+    creadoEn: instante('creado_en'),
+  },
+  (t) => [uniqueIndex('competencia_uq').on(t.edicionId, t.disciplinaId, t.rama, t.categoriaId)],
+);
+
+/** Unidad que otorga medallas. En colectivas hay una sola (el torneo). */
+export const prueba = sqliteTable(
+  'prueba',
+  {
+    id: text('id').primaryKey(),
+    competenciaId: text('competencia_id')
+      .notNull()
+      .references(() => competencia.id),
+    nombre: text('nombre').notNull(),
+    nombreNormalizado: text('nombre_normalizado').notNull(),
+    tipoMarca: text('tipo_marca', {
+      enum: ['MARCADOR', 'TIEMPO', 'DISTANCIA', 'PUNTOS'],
+    }).notNull(),
+    orden: integer('orden').notNull().default(0),
+    activa: integer('activa', { mode: 'boolean' }).notNull().default(true),
+    creadoEn: instante('creado_en'),
+  },
+  (t) => [uniqueIndex('prueba_uq').on(t.competenciaId, t.nombreNormalizado)],
+);
+
+/** Las 8 jornadas de la edición (RN-003…006); la fecha queda nula hasta confirmarse (PV-01). */
+export const jornada = sqliteTable(
+  'jornada',
+  {
+    edicionId: text('edicion_id')
+      .notNull()
+      .references(() => edicion.id),
+    numero: integer('numero').notNull(),
+    fecha: text('fecha'),
+    descripcion: text('descripcion').notNull(),
+  },
+  (t) => [
+    uniqueIndex('jornada_pk').on(t.edicionId, t.numero),
+    check('jornada_numero_valido', sql`${t.numero} BETWEEN 1 AND 31`),
+  ],
 );

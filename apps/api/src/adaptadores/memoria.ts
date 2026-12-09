@@ -6,10 +6,23 @@ import type {
   RespuestaIdempotente,
   Usuario,
 } from '../aplicacion/puertos';
+import { catalogoEnMemoria, type SemillaCatalogo } from './memoriaCatalogo';
+
+const SEMILLA_VACIA: SemillaCatalogo = {
+  ediciones: [],
+  escuelas: [],
+  disciplinas: [],
+  competencias: [],
+  pruebas: [],
+};
 
 /** Repositorios en memoria para pruebas. Imitan la atomicidad y la inmutabilidad de la auditoría. */
 export function reposEnMemoria(
-  inicial: { usuarios?: Usuario[]; asignaciones?: AsignacionGuardada[] } = {},
+  inicial: {
+    usuarios?: Usuario[];
+    asignaciones?: AsignacionGuardada[];
+    catalogo?: SemillaCatalogo;
+  } = {},
 ) {
   const usuarios = new Map((inicial.usuarios ?? []).map((u) => [u.id, u]));
   const asignaciones = new Map((inicial.asignaciones ?? []).map((a) => [a.id, { ...a }]));
@@ -27,6 +40,7 @@ export function reposEnMemoria(
   };
 
   const repos: Repos = {
+    catalogo: catalogoEnMemoria(inicial.catalogo ?? SEMILLA_VACIA, aplicar),
     identidad: {
       async usuarioPorCorreo(correo) {
         return [...usuarios.values()].find((u) => u.correo === correo) ?? null;

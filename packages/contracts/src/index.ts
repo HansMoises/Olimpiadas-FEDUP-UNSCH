@@ -1,3 +1,4 @@
 export * from './salud';
 export * from './manifiesto';
 export * from './identidad';
+export * from './catalogo';

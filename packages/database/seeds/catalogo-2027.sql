@@ -1,0 +1,85 @@
+-- Catálogo de la edición 2027 (spec catálogo). Datos APORTADOS por el solicitante, pendientes de validación oficial
+-- (PV-01 fechas, PV-02 reglamento, PV-05 categorías, PV-10 escuelas). No es una migración; es re-ejecutable (INSERT OR IGNORE).
+-- Aplicar: npm run db:seed:catalogo:local (y luego db:seed:local para los datos demo).
+INSERT OR IGNORE INTO `edicion` (`id`, `numero`, `anio`, `nombre`, `estado`, `es_demo`) VALUES ('ed-2027', 18, 2027, '18° Juegos Inter Escuelas 2027 FEDUP UNSCH', 'BORRADOR', 0);
+INSERT OR IGNORE INTO `jornada` (`edicion_id`, `numero`, `fecha`, `descripcion`) VALUES
+  ('ed-2027', 1, NULL, 'Inauguración'),
+  ('ed-2027', 2, NULL, 'Inicio de la fase de grupos'),
+  ('ed-2027', 3, NULL, 'Competencias'),
+  ('ed-2027', 4, NULL, 'Competencias'),
+  ('ed-2027', 5, NULL, 'Competencias'),
+  ('ed-2027', 6, NULL, 'Competencias'),
+  ('ed-2027', 7, NULL, 'Competencias'),
+  ('ed-2027', 8, NULL, 'Finales, premiación y clausura');
+INSERT OR IGNORE INTO `escuela` (`id`, `codigo`, `nombre`, `origen`, `es_demo`) VALUES
+  ('esc-administracion-de-empresas', 'administracion-de-empresas', 'Administración de Empresas', 'APORTADA', 0),
+  ('esc-agronomia', 'agronomia', 'Agronomía', 'APORTADA', 0),
+  ('esc-antropologia-social', 'antropologia-social', 'Antropología Social', 'APORTADA', 0),
+  ('esc-arqueologia-e-historia', 'arqueologia-e-historia', 'Arqueología e Historia', 'APORTADA', 0),
+  ('esc-arquitectura', 'arquitectura', 'Arquitectura', 'APORTADA', 0),
+  ('esc-biologia', 'biologia', 'Biología', 'APORTADA', 0),
+  ('esc-ciencias-de-la-comunicacion', 'ciencias-de-la-comunicacion', 'Ciencias de la Comunicación', 'APORTADA', 0),
+  ('esc-ciencias-fisico-matematicas', 'ciencias-fisico-matematicas', 'Ciencias Físico-Matemáticas', 'APORTADA', 0),
+  ('esc-contabilidad-y-auditoria', 'contabilidad-y-auditoria', 'Contabilidad y Auditoría', 'APORTADA', 0),
+  ('esc-derecho', 'derecho', 'Derecho', 'APORTADA', 0),
+  ('esc-economia', 'economia', 'Economía', 'APORTADA', 0),
+  ('esc-educacion-fisica', 'educacion-fisica', 'Educación Física', 'APORTADA', 0),
+  ('esc-educacion-inicial', 'educacion-inicial', 'Educación Inicial', 'APORTADA', 0),
+  ('esc-educacion-primaria', 'educacion-primaria', 'Educación Primaria', 'APORTADA', 0),
+  ('esc-educacion-secundaria', 'educacion-secundaria', 'Educación Secundaria', 'APORTADA', 0),
+  ('esc-enfermeria', 'enfermeria', 'Enfermería', 'APORTADA', 0),
+  ('esc-farmacia-y-bioquimica', 'farmacia-y-bioquimica', 'Farmacia y Bioquímica', 'APORTADA', 0),
+  ('esc-ingenieria-agricola', 'ingenieria-agricola', 'Ingeniería Agrícola', 'APORTADA', 0),
+  ('esc-ingenieria-agroforestal', 'ingenieria-agroforestal', 'Ingeniería Agroforestal', 'APORTADA', 0),
+  ('esc-ingenieria-agroindustrial', 'ingenieria-agroindustrial', 'Ingeniería Agroindustrial', 'APORTADA', 0),
+  ('esc-ingenieria-ambiental', 'ingenieria-ambiental', 'Ingeniería Ambiental', 'APORTADA', 0),
+  ('esc-ingenieria-civil', 'ingenieria-civil', 'Ingeniería Civil', 'APORTADA', 0),
+  ('esc-ingenieria-de-minas', 'ingenieria-de-minas', 'Ingeniería de Minas', 'APORTADA', 0),
+  ('esc-ingenieria-de-sistemas', 'ingenieria-de-sistemas', 'Ingeniería de Sistemas', 'APORTADA', 0),
+  ('esc-ingenieria-en-industrias-alimentarias', 'ingenieria-en-industrias-alimentarias', 'Ingeniería en Industrias Alimentarias', 'APORTADA', 0),
+  ('esc-ingenieria-quimica', 'ingenieria-quimica', 'Ingeniería Química', 'APORTADA', 0),
+  ('esc-medicina-humana', 'medicina-humana', 'Medicina Humana', 'APORTADA', 0),
+  ('esc-medicina-veterinaria', 'medicina-veterinaria', 'Medicina Veterinaria', 'APORTADA', 0),
+  ('esc-obstetricia', 'obstetricia', 'Obstetricia', 'APORTADA', 0),
+  ('esc-psicologia', 'psicologia', 'Psicología', 'APORTADA', 0),
+  ('esc-trabajo-social', 'trabajo-social', 'Trabajo Social', 'APORTADA', 0);
+INSERT OR IGNORE INTO `disciplina` (`id`, `nombre`, `tipo`, `tipo_encuentro`, `es_demo`) VALUES
+  ('dis-voley', 'Vóley', 'COLECTIVA', 'PARTIDO', 0),
+  ('dis-futsal', 'Futsal', 'COLECTIVA', 'PARTIDO', 0),
+  ('dis-basquetbol', 'Básquetbol', 'COLECTIVA', 'PARTIDO', 0),
+  ('dis-futbol', 'Fútbol', 'COLECTIVA', 'PARTIDO', 0),
+  ('dis-wushu-taolu', 'Wushu Taolu', 'INDIVIDUAL', 'EJECUCION', 0),
+  ('dis-wushu-sanda', 'Wushu Sanda', 'INDIVIDUAL', 'COMBATE', 0),
+  ('dis-fronton', 'Frontón', 'INDIVIDUAL', 'PARTIDO', 0),
+  ('dis-kickboxing', 'Kickboxing', 'INDIVIDUAL', 'COMBATE', 0),
+  ('dis-karate', 'Karate', 'INDIVIDUAL', 'COMBATE', 0),
+  ('dis-atletismo', 'Atletismo', 'INDIVIDUAL', 'SERIE', 0),
+  ('dis-natacion', 'Natación', 'INDIVIDUAL', 'SERIE', 0);
+INSERT OR IGNORE INTO `categoria` (`id`, `nombre`) VALUES ('cat-unica', 'Única (por definir en el reglamento)');
+INSERT OR IGNORE INTO `competencia` (`id`, `edicion_id`, `disciplina_id`, `rama`, `categoria_id`) VALUES
+  ('cmp-2027-voley-varones', 'ed-2027', 'dis-voley', 'VARONES', 'cat-unica'),
+  ('cmp-2027-voley-mujeres', 'ed-2027', 'dis-voley', 'MUJERES', 'cat-unica'),
+  ('cmp-2027-futsal-varones', 'ed-2027', 'dis-futsal', 'VARONES', 'cat-unica'),
+  ('cmp-2027-futsal-mujeres', 'ed-2027', 'dis-futsal', 'MUJERES', 'cat-unica'),
+  ('cmp-2027-basquetbol-varones', 'ed-2027', 'dis-basquetbol', 'VARONES', 'cat-unica'),
+  ('cmp-2027-basquetbol-mujeres', 'ed-2027', 'dis-basquetbol', 'MUJERES', 'cat-unica'),
+  ('cmp-2027-futbol-varones', 'ed-2027', 'dis-futbol', 'VARONES', 'cat-unica'),
+  ('cmp-2027-wushu-taolu-por-definir', 'ed-2027', 'dis-wushu-taolu', 'POR_DEFINIR', 'cat-unica'),
+  ('cmp-2027-wushu-sanda-por-definir', 'ed-2027', 'dis-wushu-sanda', 'POR_DEFINIR', 'cat-unica'),
+  ('cmp-2027-fronton-mujeres', 'ed-2027', 'dis-fronton', 'MUJERES', 'cat-unica'),
+  ('cmp-2027-fronton-varones', 'ed-2027', 'dis-fronton', 'VARONES', 'cat-unica'),
+  ('cmp-2027-kickboxing-por-definir', 'ed-2027', 'dis-kickboxing', 'POR_DEFINIR', 'cat-unica'),
+  ('cmp-2027-karate-por-definir', 'ed-2027', 'dis-karate', 'POR_DEFINIR', 'cat-unica'),
+  ('cmp-2027-atletismo-por-definir', 'ed-2027', 'dis-atletismo', 'POR_DEFINIR', 'cat-unica'),
+  ('cmp-2027-natacion-por-definir', 'ed-2027', 'dis-natacion', 'POR_DEFINIR', 'cat-unica');
+-- Prueba implícita «Torneo» en colectivas y frontón. Atletismo, natación y combate: pruebas desde el panel.
+INSERT OR IGNORE INTO `prueba` (`id`, `competencia_id`, `nombre`, `nombre_normalizado`, `tipo_marca`, `orden`) VALUES
+  ('pru-2027-voley-varones-torneo', 'cmp-2027-voley-varones', 'Torneo', 'torneo', 'MARCADOR', 0),
+  ('pru-2027-voley-mujeres-torneo', 'cmp-2027-voley-mujeres', 'Torneo', 'torneo', 'MARCADOR', 0),
+  ('pru-2027-futsal-varones-torneo', 'cmp-2027-futsal-varones', 'Torneo', 'torneo', 'MARCADOR', 0),
+  ('pru-2027-futsal-mujeres-torneo', 'cmp-2027-futsal-mujeres', 'Torneo', 'torneo', 'MARCADOR', 0),
+  ('pru-2027-basquetbol-varones-torneo', 'cmp-2027-basquetbol-varones', 'Torneo', 'torneo', 'MARCADOR', 0),
+  ('pru-2027-basquetbol-mujeres-torneo', 'cmp-2027-basquetbol-mujeres', 'Torneo', 'torneo', 'MARCADOR', 0),
+  ('pru-2027-futbol-varones-torneo', 'cmp-2027-futbol-varones', 'Torneo', 'torneo', 'MARCADOR', 0),
+  ('pru-2027-fronton-mujeres-torneo', 'cmp-2027-fronton-mujeres', 'Torneo', 'torneo', 'MARCADOR', 0),
+  ('pru-2027-fronton-varones-torneo', 'cmp-2027-fronton-varones', 'Torneo', 'torneo', 'MARCADOR', 0);

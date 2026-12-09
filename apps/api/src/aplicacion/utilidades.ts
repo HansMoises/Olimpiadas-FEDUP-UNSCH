@@ -25,3 +25,12 @@ export function fechaLima(instante: Date): string {
     day: '2-digit',
   }).format(instante);
 }
+
+/** Quita las claves con valor `undefined` (los parches parciales no deben escribir NULL por accidente). */
+export function sinIndefinidos<T extends object>(
+  o: T,
+): { [K in keyof T]?: Exclude<T[K], undefined> } {
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as {
+    [K in keyof T]?: Exclude<T[K], undefined>;
+  };
+}

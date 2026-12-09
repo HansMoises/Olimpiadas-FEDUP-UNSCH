@@ -9,7 +9,8 @@
     "typecheck": "wrangler types --check && tsc -p tsconfig.json",
     "types": "wrangler types",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
-    "db:seed:local": "wrangler d1 execute DB --local --file ../../packages/database/seeds/demo.sql"
+    "db:seed:local": "wrangler d1 execute DB --local --file ../../packages/database/seeds/demo.sql",
+    "db:seed:catalogo:local": "wrangler d1 execute DB --local --file ../../packages/database/seeds/catalogo-2027.sql"
   },
   "devDependencies": {
     "wrangler": "^4.172.1"

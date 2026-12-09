@@ -1,6 +1,14 @@
 import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
-import { ClipboardCheck, LayoutDashboard, ScrollText, Trophy, UserRound } from 'lucide-react';
+import {
+  ClipboardCheck,
+  LayoutDashboard,
+  Library,
+  School,
+  ScrollText,
+  Trophy,
+  UserRound,
+} from 'lucide-react';
 import { YoSchema, type Yo } from '@unsch/contracts';
 import { Logos } from '../components/Logos';
 import { useApi } from '../api/useApi';
@@ -9,6 +17,8 @@ import { SinAcceso } from '../pages/admin/SinAcceso';
 
 const MENU = [
   { ruta: '/admin', etiqueta: 'Panel', icono: LayoutDashboard },
+  { ruta: '/admin/escuelas', etiqueta: 'Escuelas', icono: School },
+  { ruta: '/admin/catalogo', etiqueta: 'Catálogo', icono: Library },
   { ruta: '/admin/resultados', etiqueta: 'Resultados', icono: Trophy },
   { ruta: '/admin/validacion', etiqueta: 'Validación', icono: ClipboardCheck },
   { ruta: '/admin/auditoria', etiqueta: 'Auditoría', icono: ScrollText },

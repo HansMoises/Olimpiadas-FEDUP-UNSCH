@@ -22,7 +22,8 @@
     "build": "npm run build --workspaces --if-present",
     "db:migrate:local": "npm run db:migrate:local -w @unsch/api",
     "db:seed:local": "npm run db:seed:local -w @unsch/api",
-    "db:generate": "npm run generate -w @unsch/database"
+    "db:generate": "npm run generate -w @unsch/database",
+    "db:seed:catalogo:local": "npm run db:seed:catalogo:local -w @unsch/api"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

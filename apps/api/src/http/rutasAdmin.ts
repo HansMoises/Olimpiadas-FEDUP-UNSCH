@@ -7,12 +7,12 @@ import {
   YoSchema,
   type PaginaAuditoria,
 } from '@unsch/contracts';
-import type { EventoAuditoria, RegistroAuditoria } from '../aplicacion/puertos';
-import { fechaLima, truncarIp } from '../aplicacion/utilidades';
+import type { RegistroAuditoria } from '../aplicacion/puertos';
+import { fechaLima } from '../aplicacion/utilidades';
+import { crearEscritura, leerCuerpo } from './escritura';
+import { rutasCatalogo } from './rutasCatalogo';
 import { exigir, identidad, idempotente } from './middlewares';
 import type { Contexto, Dependencias } from './tipos';
-
-const DIA_MS = 24 * 60 * 60 * 1000;
 
 const actividad = (r: RegistroAuditoria) => ({
   instante: r.instante,
@@ -22,53 +22,16 @@ const actividad = (r: RegistroAuditoria) => ({
   entidadId: r.entidadId,
 });
 
-async function leerCuerpo<T>(
-  c: Context<Contexto>,
-  esquema: { safeParse: (v: unknown) => { success: true; data: T } | { success: false } },
-) {
-  let crudo: unknown;
-  try {
-    crudo = await c.req.json();
-  } catch {
-    return null;
-  }
-  const r = esquema.safeParse(crudo);
-  return r.success ? r.data : null;
-}
-
 export function rutasAdmin(deps: Dependencias) {
   const app = new Hono<Contexto>();
   app.use('*', identidad(deps));
 
-  /** Construye el evento de auditoría y la respuesta idempotente que se guardan con el cambio. */
   const escritura = (
     c: Context<Contexto>,
-    evento: Pick<
-      EventoAuditoria,
-      'accion' | 'entidad' | 'entidadId' | 'antes' | 'despues' | 'motivo'
-    >,
+    evento: Parameters<typeof crearEscritura>[2],
     estadoHttp: number,
     cuerpo: unknown,
-  ) => {
-    const ahora = deps.ahora();
-    return {
-      evento: {
-        ...evento,
-        instante: ahora.toISOString(),
-        usuarioId: c.var.usuario.id,
-        ipTruncada: truncarIp(c.req.header('CF-Connecting-IP')),
-        claveIdempotencia: c.var.claveIdempotencia,
-      },
-      idempotencia: {
-        usuarioId: c.var.usuario.id,
-        clave: c.var.claveIdempotencia,
-        huella: c.var.huella,
-        estadoHttp,
-        respuesta: JSON.stringify(cuerpo),
-        caducaEn: new Date(ahora.getTime() + DIA_MS).toISOString(),
-      },
-    };
-  };
+  ) => crearEscritura(deps, c, evento, estadoHttp, cuerpo);
 
   app.get('/yo', (c) => {
     const { usuario, asignaciones } = c.var;
@@ -187,6 +150,8 @@ export function rutasAdmin(deps: Dependencias) {
       return c.json(cuerpo);
     },
   );
+
+  app.route('/', rutasCatalogo(deps));
 
   return app;
 }

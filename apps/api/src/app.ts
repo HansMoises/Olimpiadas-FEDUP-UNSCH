@@ -3,6 +3,7 @@ import { SaludSchema, type Salud } from '@unsch/contracts';
 import { reposD1 } from './adaptadores/d1';
 import { verificadorAccess, verificadorDesarrollo } from './adaptadores/access';
 import { rutasAdmin } from './http/rutasAdmin';
+import { ErrorConflicto } from './aplicacion/puertos';
 import type { Contexto, Dependencias } from './http/tipos';
 
 export type { Dependencias } from './http/tipos';
@@ -41,6 +42,9 @@ export function crearApp(deps: Dependencias = dependenciasPorDefecto) {
 
   app.notFound((c) => c.json({ error: 'no_encontrado' }, 404));
   app.onError((err, c) => {
+    if (err instanceof ErrorConflicto) {
+      return c.json({ error: 'conflicto', mensaje: 'Ya existe un registro con esos datos.' }, 409);
+    }
     console.error('error_no_controlado', { mensaje: err.message });
     return c.json({ error: 'error_interno' }, 500);
   });

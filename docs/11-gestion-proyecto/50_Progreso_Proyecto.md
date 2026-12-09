@@ -87,3 +87,13 @@ Spec: `specs/identidad/`. Estado: T1–T10 completas **en local**.
 - Verificado en staging: `/admin` y `/api/v1/admin/*` redirigen (302) al login de Access; JWT falsos y `X-Dev-Usuario` no llegan al Worker; la portada sigue pública.
 - 2026-12-09 (autorizado): creado el primer ADMIN global en D1 staging (correo del solicitante), con su registro de auditoría `ROL_OTORGADO` por `sistema-bootstrap`. El correo no se guarda en el repositorio.
 
+## Sprint 4 — Ediciones, escuelas y catálogo (iniciado 2026-12-09, aprobado: «siguiente»)
+Fase A (EP-03, spec `specs/catalogo/`): T1–T8 completas **en local**.
+- Dominio: ciclo de vida de la edición (avanza un paso; cerrada = solo lectura), código de escuela derivado del nombre (sin siglas inventadas), normalización de nombres de prueba, ramas con `POR_DEFINIR` cuando el solicitante no indicó rama.
+- Migración 0003: `escuela.origen` (APORTADA/OFICIAL), `categoria`, `competencia` (edición+disciplina+rama+categoría), `prueba` (unicidad por nombre normalizado) y `jornada`.
+- Seed `seeds/catalogo-2027.sql` (re-ejecutable): edición 18 (no demo), 8 jornadas, **31 escuelas APORTADAS** del contexto maestro, 11 disciplinas, **15 competencias** (7 colectivas + 8 individuales; Wushu, Kickboxing, Karate, Atletismo y Natación con rama POR_DEFINIR), prueba «Torneo» en colectivas y frontón. Las pruebas de atletismo/natación/combate se crean desde el panel. El seed demo ya no crea edición ni escuelas.
+- API: ediciones (PATCH con transiciones y fechas), escuelas (crear, actualizar, validar como oficial), catálogo por edición, crear/editar pruebas. Todo auditado e idempotente; unicidad de D1 → 409.
+- Web: páginas «Escuelas» (31, con estado de validación y «Marcar oficial» con motivo) y «Catálogo» (jornadas, disciplinas, ramas, pruebas y alta de pruebas). Las mutaciones reutilizan la clave de idempotencia al reintentar.
+- Verificado: 56 pruebas, typecheck, lint, build y prueba manual contra D1 local.
+- Siguiente: fase B (EP-04, inscripciones: delegaciones, deportistas y equipos). Requiere definir con el solicitante qué datos personales se registran (PV-09, Ley 29733).
+

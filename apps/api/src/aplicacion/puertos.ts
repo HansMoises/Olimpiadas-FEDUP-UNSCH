@@ -1,4 +1,5 @@
-import type { Alcance, Rol } from '@unsch/domain';
+import type { Alcance, EstadoEdicion, OrigenEscuela, Rol, TipoMarca } from '@unsch/domain';
+import type { Catalogo, Edicion, Escuela, Prueba } from '@unsch/contracts';
 
 /** Identidad verificada por el proveedor (Cloudflare Access en staging/producción). */
 export interface Identidad {
@@ -93,7 +94,57 @@ export interface PanelRepo {
   }>;
 }
 
+/** Violación de unicidad u otro conflicto de datos detectado por el adaptador (→ 409). */
+export class ErrorConflicto extends Error {
+  override readonly name = 'ErrorConflicto';
+}
+
+export interface CambiosEdicion {
+  estado?: EstadoEdicion;
+  fechaInicio?: string | null;
+  fechaFin?: string | null;
+}
+
+export interface CambiosEscuela {
+  nombre?: string;
+  origen?: OrigenEscuela;
+  activa?: boolean;
+}
+
+export interface CambiosPrueba {
+  nombre?: string;
+  nombreNormalizado?: string;
+  orden?: number;
+  activa?: boolean;
+}
+
+export interface PruebaGuardada extends Prueba {
+  competenciaId: string;
+  edicionEstado: EstadoEdicion;
+}
+
+export interface CatalogoRepo {
+  ediciones(): Promise<Edicion[]>;
+  edicion(id: string): Promise<Edicion | null>;
+  actualizarEdicion(id: string, cambios: CambiosEdicion, escritura: Escritura): Promise<void>;
+  escuelas(): Promise<Escuela[]>;
+  escuela(id: string): Promise<Escuela | null>;
+  /** Lanza ErrorConflicto si el código ya existe. */
+  crearEscuela(e: Escuela, escritura: Escritura): Promise<void>;
+  actualizarEscuela(id: string, cambios: CambiosEscuela, escritura: Escritura): Promise<void>;
+  catalogo(edicionId: string): Promise<Catalogo | null>;
+  competencia(id: string): Promise<{ id: string; edicionEstado: EstadoEdicion } | null>;
+  prueba(id: string): Promise<PruebaGuardada | null>;
+  /** Lanza ErrorConflicto si ya existe una prueba con el mismo nombre normalizado en la competencia. */
+  crearPrueba(
+    p: Prueba & { competenciaId: string; nombreNormalizado: string; tipoMarca: TipoMarca },
+    escritura: Escritura,
+  ): Promise<void>;
+  actualizarPrueba(id: string, cambios: CambiosPrueba, escritura: Escritura): Promise<void>;
+}
+
 export interface Repos {
+  catalogo: CatalogoRepo;
   identidad: IdentidadRepo;
   auditoria: AuditoriaRepo;
   idempotencia: IdempotenciaRepo;

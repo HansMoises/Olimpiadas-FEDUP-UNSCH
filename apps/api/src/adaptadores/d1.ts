@@ -1,15 +1,10 @@
-import { and, desc, eq, gt, isNull, lt, lte, sql } from 'drizzle-orm';
-import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1';
+import { and, desc, eq, gt, isNull, lt, sql } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/d1';
 import { asignacionRol, auditoria, edicion, idempotencia, schema, usuario } from '@unsch/database';
+import { insertsEscritura } from './d1Comun';
+import { catalogoD1 } from './d1Catalogo';
 import type { Alcance } from '@unsch/domain';
-import type {
-  AsignacionGuardada,
-  Escritura,
-  RegistroAuditoria,
-  Repos,
-} from '../aplicacion/puertos';
-
-type Db = DrizzleD1Database<typeof schema>;
+import type { AsignacionGuardada, RegistroAuditoria, Repos } from '../aplicacion/puertos';
 
 function alcanceDe(tipo: 'GLOBAL' | 'ESCUELA' | 'DISCIPLINA', id: string | null): Alcance {
   if (tipo === 'ESCUELA') return { tipo, escuelaId: id ?? '' };
@@ -28,34 +23,6 @@ const filaAsignacion = (f: typeof asignacionRol.$inferSelect): AsignacionGuardad
   alcance: alcanceDe(f.alcanceTipo, f.alcanceId),
   revocadaEn: f.revocadaEn,
 });
-
-function insertsEscritura(db: Db, e: Escritura) {
-  return [
-    db.insert(auditoria).values({
-      instante: e.evento.instante,
-      usuarioId: e.evento.usuarioId,
-      accion: e.evento.accion,
-      entidad: e.evento.entidad,
-      entidadId: e.evento.entidadId,
-      antes: e.evento.antes as never,
-      despues: e.evento.despues as never,
-      motivo: e.evento.motivo,
-      ipTruncada: e.evento.ipTruncada,
-      claveIdempotencia: e.evento.claveIdempotencia,
-    }),
-    // Una clave caducada puede reutilizarse: se elimina antes de guardar la nueva respuesta.
-    db
-      .delete(idempotencia)
-      .where(
-        and(
-          eq(idempotencia.usuarioId, e.idempotencia.usuarioId),
-          eq(idempotencia.clave, e.idempotencia.clave),
-          lte(idempotencia.caducaEn, e.evento.instante),
-        ),
-      ),
-    db.insert(idempotencia).values(e.idempotencia),
-  ] as const;
-}
 
 const columnasAuditoria = {
   id: auditoria.id,
@@ -86,6 +53,7 @@ export function reposD1(d1: D1Database): Repos {
       .limit(limite) as Promise<RegistroAuditoria[]>;
 
   return {
+    catalogo: catalogoD1(db),
     identidad: {
       async usuarioPorCorreo(correo) {
         return (await db.select().from(usuario).where(eq(usuario.correo, correo)).get()) ?? null;
