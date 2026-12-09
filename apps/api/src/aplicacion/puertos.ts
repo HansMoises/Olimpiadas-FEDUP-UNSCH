@@ -1,7 +1,11 @@
 import type { Alcance, EstadoEdicion, OrigenEscuela, Rol, TipoMarca } from '@unsch/domain';
 import type {
+  CalculadoIndividual,
   Catalogo,
   DatosPublicos,
+  EntradaHoja,
+  IndividualPublico,
+  RONDAS_HOJA,
   Edicion,
   Escuela,
   Fixture,
@@ -246,7 +250,10 @@ export interface AlmacenInstantaneas {
 }
 
 /** Lo que el adaptador entrega para construir la instantánea; las tablas se calculan en la aplicación. */
-export interface BaseInstantanea extends Omit<DatosPublicos, 'version' | 'publicadoEn' | 'tablas'> {
+export interface BaseInstantanea extends Omit<
+  DatosPublicos,
+  'version' | 'publicadoEn' | 'tablas' | 'individuales'
+> {
   grupos: { competenciaId: string; nombre: string; escuelaIds: string[] }[];
   reglas: Record<string, ReglaPublica>;
 }
@@ -299,8 +306,91 @@ export interface ResultadosRepo {
   >;
 }
 
+// ── Resultados individuales (Sprint 7) ──────────────────────────────────────
+
+export interface PruebaContexto {
+  id: string;
+  nombre: string;
+  competenciaId: string;
+  /** «Natación · Varones». */
+  competencia: string;
+  edicionId: string;
+  edicionEstado: EstadoEdicion;
+  disciplinaId: string;
+  tipoEncuentro: 'PARTIDO' | 'SERIE' | 'COMBATE' | 'FINAL_CAMPO' | 'EJECUCION';
+  tipoMarca: 'MARCADOR' | 'TIEMPO' | 'DISTANCIA' | 'PUNTOS';
+}
+
+export interface HojaGuardada {
+  id: string;
+  pruebaId: string;
+  ronda: (typeof RONDAS_HOJA)[number];
+  numero: number;
+  sedeId: string | null;
+  inicio: string | null;
+}
+
+export interface ResultadoIndividualGuardado {
+  id: string;
+  hojaId: string;
+  version: number;
+  estado: EstadoResultado;
+  datos: CalculadoIndividual;
+  registradoPor: string;
+  registradoPorCorreo: string;
+  registradoEn: string;
+  validadoPor: string | null;
+  motivo: string | null;
+}
+
+export type HojaConEntradas = HojaGuardada & { entradas: EntradaHoja[] };
+
+export interface IndividualesRepo {
+  prueba(pruebaId: string): Promise<PruebaContexto | null>;
+  /** Escuelas activas (las escuelas no dependen de la edición). */
+  escuelas(): Promise<{ id: string; nombre: string }[]>;
+  participantes(edicionId: string): Promise<{ id: string; escuelaId: string; etiqueta: string }[]>;
+  hojas(pruebaId: string): Promise<HojaConEntradas[]>;
+  hoja(hojaId: string): Promise<(HojaConEntradas & { prueba: PruebaContexto }) | null>;
+  crearHoja(h: HojaGuardada, escritura: Escritura): Promise<void>;
+  /** Reemplaza las entradas de la hoja y crea los participantes demostrativos nuevos (atómico). */
+  fijarEntradas(
+    hojaId: string,
+    nuevos: { id: string; edicionId: string; escuelaId: string; etiqueta: string }[],
+    entradas: { participanteId: string; carril: number }[],
+    escritura: Escritura,
+  ): Promise<void>;
+  versiones(hojaId: string): Promise<ResultadoIndividualGuardado[]>;
+  resultado(id: string): Promise<ResultadoIndividualGuardado | null>;
+  registrar(
+    r: Omit<ResultadoIndividualGuardado, 'registradoPorCorreo'>,
+    escritura: Escritura,
+  ): Promise<void>;
+  /** PENDIENTE → PUBLICADO; la versión publicada anterior pasa a CORREGIDO (atómico). */
+  validarYPublicar(
+    id: string,
+    validadorId: string,
+    en: string,
+    escritura: Escritura,
+  ): Promise<void>;
+  rechazar(id: string, motivo: string, escritura: Escritura): Promise<void>;
+  pendientes(): Promise<
+    (ResultadoIndividualGuardado & {
+      competencia: string;
+      prueba: string;
+      ronda: HojaGuardada['ronda'];
+      numero: number;
+      tipoMarca: PruebaContexto['tipoMarca'];
+      entradas: (EntradaHoja & { escuela: string })[];
+    })[]
+  >;
+  /** Hojas con resultado PUBLICADO, agrupadas por prueba (para la instantánea). */
+  publicados(edicionId: string): Promise<IndividualPublico[]>;
+}
+
 export interface Repos {
   catalogo: CatalogoRepo;
+  individuales: IndividualesRepo;
   resultados: ResultadosRepo;
   programacion: ProgramacionRepo;
   identidad: IdentidadRepo;

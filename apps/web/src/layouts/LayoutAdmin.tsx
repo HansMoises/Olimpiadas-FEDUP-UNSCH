@@ -7,6 +7,7 @@ import {
   Library,
   School,
   ScrollText,
+  Timer,
   Trophy,
   UserRound,
 } from 'lucide-react';
@@ -22,6 +23,7 @@ const MENU = [
   { ruta: '/admin/catalogo', etiqueta: 'Catálogo', icono: Library },
   { ruta: '/admin/programacion', etiqueta: 'Programación', icono: CalendarDays },
   { ruta: '/admin/resultados', etiqueta: 'Resultados', icono: Trophy },
+  { ruta: '/admin/individuales', etiqueta: 'Individuales', icono: Timer },
   { ruta: '/admin/validacion', etiqueta: 'Validación', icono: ClipboardCheck },
   { ruta: '/admin/auditoria', etiqueta: 'Auditoría', icono: ScrollText },
 ] as const;

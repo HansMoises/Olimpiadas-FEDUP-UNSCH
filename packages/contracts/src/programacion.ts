@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ORIGENES_ESCUELA, RAMAS } from '@unsch/domain';
 import { ParcialSchema, TablaGrupoSchema } from './resultados';
+import { IndividualPublicoSchema } from './individuales';
 
 const motivo = z.string().trim().min(3).max(500);
 const iso = z.iso.datetime();
@@ -137,5 +138,7 @@ export const DatosPublicosSchema = z.object({
     }),
   ),
   tablas: z.array(TablaGrupoSchema).default([]),
+  /** Resultados individuales publicados (Sprint 7). */
+  individuales: z.array(IndividualPublicoSchema).default([]),
 });
 export type DatosPublicos = z.infer<typeof DatosPublicosSchema>;

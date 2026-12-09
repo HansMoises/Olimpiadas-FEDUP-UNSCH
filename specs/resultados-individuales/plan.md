@@ -1,0 +1,2 @@
+# Plan — Resultados individuales
+Dominio puro (`resultados/individual.ts`: clasificación, mejor intento, combate) → contratos → migración 0006 (`participante`, `hoja`, `hoja_entrada`, `resultado_individual`) → puertos y adaptadores D1/memoria → rutas (`rutasIndividuales.ts`) reutilizando `publicarInstantanea` → web (panel «Individuales», cola en «Validación», pestaña pública) → pruebas → D1 local → staging.

@@ -15,6 +15,7 @@ import { insertsEscritura } from './d1Comun';
 import { catalogoD1 } from './d1Catalogo';
 import { programacionD1 } from './d1Programacion';
 import { resultadosD1 } from './d1Resultados';
+import { individualesD1 } from './d1Individuales';
 import type { Alcance } from '@unsch/domain';
 import type { AsignacionGuardada, RegistroAuditoria, Repos } from '../aplicacion/puertos';
 
@@ -68,6 +69,7 @@ export function reposD1(d1: D1Database): Repos {
     catalogo: catalogoD1(db),
     programacion: programacionD1(db),
     resultados: resultadosD1(db),
+    individuales: individualesD1(db),
     identidad: {
       async usuarioPorCorreo(correo) {
         return (await db.select().from(usuario).where(eq(usuario.correo, correo)).get()) ?? null;

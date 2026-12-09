@@ -4,6 +4,7 @@ import {
   type DatosPublicos,
   type TablaGrupo,
 } from '@unsch/contracts';
+import type { IndividualPublico } from '@unsch/contracts';
 import { calcularTabla } from '@unsch/domain';
 import type { BaseInstantanea } from './puertos';
 
@@ -47,6 +48,7 @@ export function construirInstantanea(
   base: BaseInstantanea,
   version: number,
   publicadoEn: string,
+  individuales: IndividualPublico[] = [],
 ): DatosPublicos {
   const { grupos: _g, reglas: _r, ...publico } = base;
   void _g;
@@ -56,6 +58,7 @@ export function construirInstantanea(
     version,
     publicadoEn,
     tablas: construirTablas(base),
+    individuales,
   });
 }
 

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { CheckCircle2, Info, Trophy } from 'lucide-react';
 import { EtiquetaDemo } from '../components/EtiquetaDemo';
 import { fechaLima, horaLima, useInstantanea } from '../api/instantanea';
+import { ResultadosIndividuales } from '../components/ResultadosIndividuales';
 
 const RAMA: Record<string, string> = {
   VARONES: 'Varones',
@@ -14,6 +15,7 @@ const RAMA: Record<string, string> = {
 export function Resultados() {
   const estado = useInstantanea();
   const [compSel, setCompSel] = useState('');
+  const [vistaSel, setVista] = useState<'colectivos' | 'individuales' | ''>('');
   const datos = estado.tipo === 'listo' ? estado.datos : null;
 
   const nombre = useMemo(
@@ -27,6 +29,9 @@ export function Resultados() {
         : [],
     [datos],
   );
+  const hayIndividuales = (datos?.individuales.length ?? 0) > 0;
+  const vista =
+    vistaSel || (competencias.length === 0 && hayIndividuales ? 'individuales' : 'colectivos');
   const actual = compSel || competencias[0]?.id || '';
   const finalizados = (datos?.encuentros ?? [])
     .filter((e) => e.marcador && (!actual || e.competenciaId === actual))
@@ -50,13 +55,36 @@ export function Resultados() {
 
       <div className="mx-auto max-w-7xl px-4 py-8 md:px-8">
         {estado.tipo === 'cargando' && <p className="text-sm text-grafito/70">Cargando…</p>}
-        {(estado.tipo === 'sin_publicar' || (datos && competencias.length === 0)) && (
+        {datos && (
+          <div
+            role="tablist"
+            aria-label="Tipo de competencia"
+            className="mb-6 inline-flex rounded-lg bg-white p-1 ring-1 ring-borde"
+          >
+            {(['colectivos', 'individuales'] as const).map((v) => (
+              <button
+                key={v}
+                role="tab"
+                aria-selected={vista === v}
+                onClick={() => setVista(v)}
+                className={`min-h-11 rounded-md px-5 text-sm font-bold uppercase tracking-wide ${vista === v ? 'bg-grafito text-white' : 'text-grafito/75'}`}
+              >
+                {v === 'colectivos' ? 'Colectivos' : 'Individuales'}
+              </button>
+            ))}
+          </div>
+        )}
+        {datos && vista === 'individuales' && (
+          <ResultadosIndividuales datos={datos} nombre={nombre} />
+        )}
+        {(estado.tipo === 'sin_publicar' ||
+          (datos && vista === 'colectivos' && competencias.length === 0)) && (
           <p className="rounded-lg border border-borde bg-white p-8 text-center text-sm text-grafito/75">
             Aún no hay resultados publicados.
           </p>
         )}
 
-        {datos && competencias.length > 0 && (
+        {datos && vista === 'colectivos' && competencias.length > 0 && (
           <>
             <div role="tablist" aria-label="Competencia" className="mb-6 flex flex-wrap gap-2">
               {competencias.map((c) => (

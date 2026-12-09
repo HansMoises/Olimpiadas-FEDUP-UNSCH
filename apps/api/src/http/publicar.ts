@@ -29,7 +29,8 @@ export async function publicarInstantanea(
   const base = await repo.datosPublicos(edicionId);
   if (!base) throw new ErrorPublicacion(404, 'edicion_no_encontrada');
   const version = ((await repo.ultimaPublicacion(edicionId))?.version ?? 0) + 1;
-  const datos = construirInstantanea(base, version, deps.ahora().toISOString());
+  const individuales = await c.var.repos.individuales.publicados(edicionId);
+  const datos = construirInstantanea(base, version, deps.ahora().toISOString(), individuales);
   const archivo = `datos.v${version}.json`;
   const json = JSON.stringify(datos);
   await almacen.guardar(`${edicionId}/${archivo}`, json, 'public, max-age=31536000, immutable');

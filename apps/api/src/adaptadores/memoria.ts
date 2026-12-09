@@ -8,6 +8,7 @@ import type {
 } from '../aplicacion/puertos';
 import { catalogoEnMemoria, type SemillaCatalogo } from './memoriaCatalogo';
 import { programacionEnMemoria, type SemillaProgramacion } from './memoriaProgramacion';
+import { individualesEnMemoria, type SemillaIndividuales } from './memoriaIndividuales';
 
 const SEMILLA_VACIA: SemillaCatalogo = {
   ediciones: [],
@@ -30,6 +31,7 @@ export function reposEnMemoria(
     asignaciones?: AsignacionGuardada[];
     catalogo?: SemillaCatalogo;
     programacion?: SemillaProgramacion;
+    individuales?: SemillaIndividuales;
   } = {},
 ) {
   const usuarios = new Map((inicial.usuarios ?? []).map((u) => [u.id, u]));
@@ -51,6 +53,11 @@ export function reposEnMemoria(
     catalogo: catalogoEnMemoria(inicial.catalogo ?? SEMILLA_VACIA, aplicar),
     ...programacionEnMemoria(
       inicial.programacion ?? PROGRAMACION_VACIA,
+      aplicar,
+      (id) => usuarios.get(id)?.correo ?? id,
+    ),
+    individuales: individualesEnMemoria(
+      inicial.individuales ?? { pruebas: [], escuelas: [] },
       aplicar,
       (id) => usuarios.get(id)?.correo ?? id,
     ),

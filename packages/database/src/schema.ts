@@ -401,3 +401,87 @@ export const resultado = sqliteTable(
     index('resultado_estado_idx').on(t.estado),
   ],
 );
+
+// ── Sprint 7: resultados individuales ───────────────────────────────────────
+
+/**
+ * Participante individual. Hasta las inscripciones (Sprint 11, PV-11) solo existen
+ * deportistas demostrativos: escuela + etiqueta generada, sin datos personales.
+ */
+export const participante = sqliteTable(
+  'participante',
+  {
+    id: text('id').primaryKey(),
+    edicionId: text('edicion_id')
+      .notNull()
+      .references(() => edicion.id),
+    escuelaId: text('escuela_id')
+      .notNull()
+      .references(() => escuela.id),
+    etiqueta: text('etiqueta').notNull(),
+    esDemo: esDemo(),
+    creadoEn: instante('creado_en'),
+  },
+  (t) => [uniqueIndex('participante_etiqueta_uq').on(t.edicionId, t.escuelaId, t.etiqueta)],
+);
+
+/** Serie, semifinal, final o combate de una prueba individual. */
+export const hoja = sqliteTable(
+  'hoja',
+  {
+    id: text('id').primaryKey(),
+    pruebaId: text('prueba_id')
+      .notNull()
+      .references(() => prueba.id),
+    ronda: text('ronda', { enum: ['SERIE', 'SEMIFINAL', 'FINAL', 'UNICA'] }).notNull(),
+    numero: integer('numero').notNull(),
+    sedeId: text('sede_id').references(() => sede.id),
+    /** UTC (RN-036). */
+    inicio: text('inicio'),
+    creadoEn: instante('creado_en'),
+  },
+  (t) => [uniqueIndex('hoja_numero_uq').on(t.pruebaId, t.ronda, t.numero)],
+);
+
+export const hojaEntrada = sqliteTable(
+  'hoja_entrada',
+  {
+    hojaId: text('hoja_id')
+      .notNull()
+      .references(() => hoja.id),
+    participanteId: text('participante_id')
+      .notNull()
+      .references(() => participante.id),
+    /** Carril u orden de salida; en combate 1 = rojo y 2 = azul. */
+    carril: integer('carril').notNull(),
+  },
+  (t) => [
+    uniqueIndex('hoja_entrada_participante_uq').on(t.hojaId, t.participanteId),
+    uniqueIndex('hoja_entrada_carril_uq').on(t.hojaId, t.carril),
+  ],
+);
+
+/** Resultado individual versionado (RN-015). `datos` guarda la clasificación o el combate ya calculados. */
+export const resultadoIndividual = sqliteTable(
+  'resultado_individual',
+  {
+    id: text('id').primaryKey(),
+    hojaId: text('hoja_id')
+      .notNull()
+      .references(() => hoja.id),
+    version: integer('version').notNull(),
+    estado: text('estado', {
+      enum: ['BORRADOR', 'PENDIENTE', 'RECHAZADO', 'VALIDADO', 'PUBLICADO', 'CORREGIDO', 'ANULADO'],
+    }).notNull(),
+    datos: text('datos', { mode: 'json' }).notNull(),
+    registradoPor: text('registrado_por').notNull(),
+    registradoEn: text('registrado_en').notNull(),
+    validadoPor: text('validado_por'),
+    validadoEn: text('validado_en'),
+    motivo: text('motivo'),
+  },
+  (t) => [
+    uniqueIndex('resultado_individual_version_uq').on(t.hojaId, t.version),
+    index('resultado_individual_estado_idx').on(t.estado),
+  ],
+);

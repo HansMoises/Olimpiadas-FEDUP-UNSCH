@@ -13,6 +13,7 @@ import { ProgramacionAdmin } from './pages/admin/ProgramacionAdmin';
 import { Programacion } from './pages/Programacion';
 import { Resultados } from './pages/Resultados';
 import { ResultadosAdmin } from './pages/admin/ResultadosAdmin';
+import { Individuales } from './pages/admin/Individuales';
 import { Validacion } from './pages/admin/Validacion';
 
 const raiz = document.getElementById('root');
@@ -36,6 +37,7 @@ createRoot(raiz).render(
           <Route path="catalogo" element={<Catalogo />} />
           <Route path="programacion" element={<ProgramacionAdmin />} />
           <Route path="resultados" element={<ResultadosAdmin />} />
+          <Route path="individuales" element={<Individuales />} />
           <Route path="validacion" element={<Validacion />} />
           <Route path="*" element={<EnConstruccion titulo="Módulo en construcción" />} />
         </Route>

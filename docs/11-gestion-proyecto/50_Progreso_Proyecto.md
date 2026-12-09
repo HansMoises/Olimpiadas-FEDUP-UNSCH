@@ -121,3 +121,13 @@ Spec: `specs/resultados/`. T1–T9 completas.
 - 2026-12-09 (autorizado): segunda cuenta para la demostración en staging: rol **VALIDADOR** global en D1 staging (auditado, `sistema-bootstrap`) y agregada a la política de Access «Organizadores autorizados (staging)». Los correos no se guardan en el repositorio. Pendiente: pantalla de gestión de usuarios (hoy los roles se asignan por API).
 
 - 2026-12-09 (autorizado): en staging se agregan el rol **ORGANIZADOR** (además de VALIDADOR) a la segunda cuenta y 2 sedes demostrativas (`es_demo = 1`, auditadas) para poder programar partidos en la demostración. Se reemplazarán por las sedes oficiales (PV pendiente).
+
+## Sprint 7 — Resultados individuales (iniciado 2026-12-09, aprobado)
+Spec: `specs/resultados-individuales/`. T1–T9 completas.
+- Dominio: clasificación por tipo de marca (TIEMPO ascendente; DISTANCIA y PUNTOS descendentes; empates comparten posición; DNS/DNF/DQ/RET al final sin posición), mejor intento válido en campo (nulos «X») y resolución de combates (suma de asaltos; empate exige DECISION; KO, descalificación y abandono con ganador declarado). Sin reglamentos inventados (PV-02/PV-05).
+- Migración 0006: `participante` (demostrativo, sin datos personales), `hoja` (serie, semifinal, final o combate), `hoja_entrada` y `resultado_individual` (versionado).
+- API: hojas por prueba, entradas por escuela con «Deportista demostrativo N» generado, registro con clasificación calculada, validar y publicar (RN-032), rechazar, corregir y cola individual. La instantánea incluye `individuales`.
+- Web: página «Individuales» del panel (hojas, carriles o esquinas, marcas con cronometraje manual o electrónico, intentos, viento y asaltos), cola individual en «Validación» y pestaña pública «Individuales» en «Resultados» con podio.
+- Verificado: 106 pruebas, typecheck, lint, build y flujo real contra D1 local (serie de 3 con DQ, autovalidación 403, publicación v4 sin correos).
+- Las pruebas individuales (p. ej. «50 m libre») se crean desde Catálogo; ninguna se carga como oficial.
+

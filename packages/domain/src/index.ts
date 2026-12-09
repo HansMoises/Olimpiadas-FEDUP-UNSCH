@@ -10,3 +10,4 @@ export * from './programacion/conflictos';
 export * from './programacion/hora';
 export * from './resultados/marcador';
 export * from './resultados/tabla';
+export * from './resultados/individual';
