@@ -22,3 +22,6 @@ Probabilidad e impacto en escala 1–5. Nivel = P × I (≥ 15 alto, 8–14 medi
 | R-16 | Retrasos en el cronograma de desarrollo | 3 | 4 | 12 | S/E | Priorización MoSCoW; MVP en el Sprint 8 | Recortar las funciones Could | Abierto |
 | R-17 | Subdominio de dos niveles sin certificado en Free | 2 | 2 | 4 | E | Probar el Custom Domain | Usar `olimpiadas-dev.mesa-maestra.site` | Abierto |
 | R-18 | Cambios de cuotas o precios de Cloudflare (p. ej. R2 en 2027-01-01, Observability en 2026-12-01) | 3 | 2 | 6 | E | Revisar la documentación antes del Sprint 12 | Ajustar el presupuesto | Abierto |
+| R-19 | Las verificaciones 2 (Cache Rule de R2) y 4 (k6) del doc 30 quedaron diferidas al cerrar el Sprint 2; la capacidad de usuarios sigue sin estar comprobada | Media | Alta | Completarlas antes del hito H3; requieren autorizar el DNS `olimpiadas-dev` y la instalación de k6 |
+| R-20 | Activar Cloudflare Zero Trust (Access) podría pedir un método de pago incluso en el plan Free de 50 usuarios | Media | Media | Verificarlo al inicio del Sprint 3; si lo pide, consultar al solicitante o usar la opción (b) de ADR-004 |
+

@@ -37,4 +37,4 @@ Monorepo npm workspaces (`apps/web`, `apps/api`, `packages/{domain,contracts,dat
 - Los datos nunca van en migraciones (CI lo verifica); los demo están en `packages/database/seeds/`.
 
 ## Estado
-Sprint 0 aprobado. Sprint 1: prototipos (12 pantallas en Stitch) y documentación listos; pendiente la aprobación del cierre (ver 50_Progreso_Proyecto.md). Referencia visual: «Pantalla 01 — Inicio».
+Sprints 0, 1 y 2 cerrados (Sprint 2 con 2 verificaciones de caché diferidas). Staging: https://unsch-fedup-api-staging.hans-garcia-27.workers.dev. Siguiente: Sprint 3 (identidad), pendiente de aprobación. Ver 50_Progreso_Proyecto.md.

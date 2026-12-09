@@ -69,3 +69,7 @@ Spec: `specs/fundamentos/`. Estado: T1–T10 completas en local.
 - 2026-12-09 (autorizado): nombre técnico cambiado a **UNSCH FEDUP** (`unsch-fedup`). Creados D1 `unsch-fedup-staging` (región ENAM, migraciones 0000–0001 aplicadas, sin datos demo) y R2 `unsch-fedup-snapshots-staging`. Desplegado `unsch-fedup-api-staging` en https://unsch-fedup-api-staging.hans-garcia-27.workers.dev (web + API; DNS sin tocar). Smoke tests OK (health 200, admin 401, SPA 200).
 - Verificaciones de caché (doc 30 §6): 1 aprobada, 3 medida (~22 s), 2 y 4 pendientes de autorización (DNS e instalación de k6).
 
+## Cierre del Sprint 2 (2026-12-09)
+- **Cerrado por decisión del solicitante**, con dos verificaciones diferidas: doc 30 §6 n.º 2 (Cache Rule de R2 con dominio propio: requiere autorizar el registro DNS `olimpiadas-dev`) y n.º 4 (k6: requiere autorizar su instalación). Deben completarse antes del hito H3 (MVP de competencia).
+- Siguiente: planificar el Sprint 3 (EP-02: identidad con Cloudflare Access, RBAC, auditoría y dashboard) y esperar aprobación.
+
