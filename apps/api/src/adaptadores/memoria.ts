@@ -7,6 +7,7 @@ import type {
   Usuario,
 } from '../aplicacion/puertos';
 import { catalogoEnMemoria, type SemillaCatalogo } from './memoriaCatalogo';
+import { programacionEnMemoria, type SemillaProgramacion } from './memoriaProgramacion';
 
 const SEMILLA_VACIA: SemillaCatalogo = {
   ediciones: [],
@@ -15,6 +16,12 @@ const SEMILLA_VACIA: SemillaCatalogo = {
   competencias: [],
   pruebas: [],
 };
+const PROGRAMACION_VACIA: SemillaProgramacion = {
+  edicionEstado: 'BORRADOR',
+  competencias: [],
+  escuelas: [],
+  sedes: [],
+};
 
 /** Repositorios en memoria para pruebas. Imitan la atomicidad y la inmutabilidad de la auditoría. */
 export function reposEnMemoria(
@@ -22,6 +29,7 @@ export function reposEnMemoria(
     usuarios?: Usuario[];
     asignaciones?: AsignacionGuardada[];
     catalogo?: SemillaCatalogo;
+    programacion?: SemillaProgramacion;
   } = {},
 ) {
   const usuarios = new Map((inicial.usuarios ?? []).map((u) => [u.id, u]));
@@ -41,6 +49,7 @@ export function reposEnMemoria(
 
   const repos: Repos = {
     catalogo: catalogoEnMemoria(inicial.catalogo ?? SEMILLA_VACIA, aplicar),
+    programacion: programacionEnMemoria(inicial.programacion ?? PROGRAMACION_VACIA, aplicar),
     identidad: {
       async usuarioPorCorreo(correo) {
         return [...usuarios.values()].find((u) => u.correo === correo) ?? null;

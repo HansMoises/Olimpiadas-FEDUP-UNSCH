@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { SaludSchema, type Salud } from '@unsch/contracts';
 import { reposD1 } from './adaptadores/d1';
+import { almacenR2 } from './adaptadores/r2';
 import { verificadorAccess, verificadorDesarrollo } from './adaptadores/access';
 import { rutasAdmin } from './http/rutasAdmin';
 import { ErrorConflicto } from './aplicacion/puertos';
@@ -21,6 +22,7 @@ export const dependenciasPorDefecto: Dependencias = {
     return dominio && aud ? verificadorAccess({ dominioEquipo: dominio, audiencia: aud }) : null;
   },
   repos: (env) => reposD1(env.DB),
+  almacen: (env) => (env.INSTANTANEAS ? almacenR2(env.INSTANTANEAS) : null),
 };
 
 export function crearApp(deps: Dependencias = dependenciasPorDefecto) {
@@ -36,6 +38,32 @@ export function crearApp(deps: Dependencias = dependenciasPorDefecto) {
         instante: deps.ahora().toISOString(),
       }),
     );
+  });
+
+  /**
+   * PROVISIONAL (spec programación §6): sirve las instantáneas de R2 mientras no se autorice el dominio propio del
+   * bucket (verificación 2, doc 30). Sí invoca el Worker por visita; por eso solo expone archivos de instantánea
+   * y responde con caché agresiva en el borde.
+   */
+  app.get('/publico/:edicion/:archivo', async (c) => {
+    const { edicion, archivo } = c.req.param();
+    if (!/^[a-z0-9-]+$/.test(edicion) || !/^(manifest|datos\.v\d+)\.json$/.test(archivo)) {
+      return c.json({ error: 'no_encontrado' }, 404);
+    }
+    const almacen = deps.almacen(c.env);
+    const objeto = almacen ? await almacen.leer(`${edicion}/${archivo}`) : null;
+    if (!objeto) return c.json({ error: 'no_publicado' }, 404);
+    return new Response(objeto.cuerpo, {
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control':
+          archivo === 'manifest.json'
+            ? 'public, max-age=15'
+            : 'public, max-age=31536000, immutable',
+        ETag: objeto.etag,
+        'Access-Control-Allow-Origin': '*',
+      },
+    });
   });
 
   app.route('/admin', rutasAdmin(deps));

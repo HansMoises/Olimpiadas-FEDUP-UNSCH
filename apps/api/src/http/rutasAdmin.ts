@@ -11,6 +11,7 @@ import type { RegistroAuditoria } from '../aplicacion/puertos';
 import { fechaLima } from '../aplicacion/utilidades';
 import { crearEscritura, leerCuerpo } from './escritura';
 import { rutasCatalogo } from './rutasCatalogo';
+import { rutasProgramacion } from './rutasProgramacion';
 import { exigir, identidad, idempotente } from './middlewares';
 import type { Contexto, Dependencias } from './tipos';
 
@@ -152,6 +153,7 @@ export function rutasAdmin(deps: Dependencias) {
   );
 
   app.route('/', rutasCatalogo(deps));
+  app.route('/', rutasProgramacion(deps));
 
   return app;
 }

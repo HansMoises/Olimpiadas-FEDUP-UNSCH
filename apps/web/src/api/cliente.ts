@@ -53,7 +53,7 @@ export async function obtener<T>(
  * para que un doble clic o un reintento por red no duplique el cambio.
  */
 export async function enviar<T>(
-  metodo: 'POST' | 'PATCH' | 'DELETE',
+  metodo: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   ruta: string,
   cuerpo: unknown,
   esquema: z.ZodType<T>,

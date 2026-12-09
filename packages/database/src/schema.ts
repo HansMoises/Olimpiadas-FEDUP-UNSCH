@@ -236,3 +236,114 @@ export const jornada = sqliteTable(
     check('jornada_numero_valido', sql`${t.numero} BETWEEN 1 AND 31`),
   ],
 );
+
+/** Escuela inscrita como equipo en una competencia colectiva (sin datos personales). */
+export const participacion = sqliteTable(
+  'participacion',
+  {
+    competenciaId: text('competencia_id')
+      .notNull()
+      .references(() => competencia.id),
+    escuelaId: text('escuela_id')
+      .notNull()
+      .references(() => escuela.id),
+    creadoEn: instante('creado_en'),
+  },
+  (t) => [uniqueIndex('participacion_pk').on(t.competenciaId, t.escuelaId)],
+);
+
+/** RN-033: evidencia completa para reproducir el sorteo. Uno por competencia. */
+export const sorteo = sqliteTable(
+  'sorteo',
+  {
+    id: text('id').primaryKey(),
+    competenciaId: text('competencia_id')
+      .notNull()
+      .references(() => competencia.id),
+    semilla: text('semilla').notNull(),
+    algoritmo: text('algoritmo').notNull(),
+    numeroGrupos: integer('numero_grupos').notNull(),
+    participantes: text('participantes', { mode: 'json' }).notNull(),
+    resultado: text('resultado', { mode: 'json' }).notNull(),
+    ejecutadoPor: text('ejecutado_por').notNull(),
+    ejecutadoEn: instante('ejecutado_en'),
+  },
+  (t) => [uniqueIndex('sorteo_competencia_uq').on(t.competenciaId)],
+);
+
+export const grupo = sqliteTable(
+  'grupo',
+  {
+    id: text('id').primaryKey(),
+    competenciaId: text('competencia_id')
+      .notNull()
+      .references(() => competencia.id),
+    nombre: text('nombre').notNull(),
+    orden: integer('orden').notNull(),
+  },
+  (t) => [uniqueIndex('grupo_uq').on(t.competenciaId, t.nombre)],
+);
+
+export const grupoParticipante = sqliteTable(
+  'grupo_participante',
+  {
+    grupoId: text('grupo_id')
+      .notNull()
+      .references(() => grupo.id),
+    escuelaId: text('escuela_id')
+      .notNull()
+      .references(() => escuela.id),
+  },
+  (t) => [uniqueIndex('grupo_participante_pk').on(t.grupoId, t.escuelaId)],
+);
+
+/** Encuentro de colectivas (PARTIDO). Inicio en UTC (RN-036); nulo hasta programarse. */
+export const encuentro = sqliteTable(
+  'encuentro',
+  {
+    id: text('id').primaryKey(),
+    competenciaId: text('competencia_id')
+      .notNull()
+      .references(() => competencia.id),
+    grupoId: text('grupo_id').references(() => grupo.id),
+    fase: text('fase').notNull().default('GRUPOS'),
+    ronda: integer('ronda').notNull(),
+    localId: text('local_id')
+      .notNull()
+      .references(() => escuela.id),
+    visitanteId: text('visitante_id')
+      .notNull()
+      .references(() => escuela.id),
+    sedeId: text('sede_id').references(() => sede.id),
+    inicio: text('inicio'),
+    duracionMin: integer('duracion_min').notNull().default(60),
+    estado: text('estado', {
+      enum: ['SIN_PROGRAMAR', 'PROGRAMADO', 'REPROGRAMADO', 'EN_CURSO', 'FINALIZADO', 'SUSPENDIDO'],
+    })
+      .notNull()
+      .default('SIN_PROGRAMAR'),
+    motivoReprogramacion: text('motivo_reprogramacion'),
+  },
+  (t) => [
+    index('encuentro_competencia_idx').on(t.competenciaId),
+    index('encuentro_inicio_idx').on(t.inicio),
+    check('encuentro_rivales_distintos', sql`${t.localId} <> ${t.visitanteId}`),
+  ],
+);
+
+/** Historial de instantáneas publicadas (RF-036). La versión es monotónica por edición. */
+export const publicacion = sqliteTable(
+  'publicacion',
+  {
+    edicionId: text('edicion_id')
+      .notNull()
+      .references(() => edicion.id),
+    version: integer('version').notNull(),
+    archivo: text('archivo').notNull(),
+    bytes: integer('bytes').notNull(),
+    encuentros: integer('encuentros').notNull(),
+    publicadoPor: text('publicado_por').notNull(),
+    publicadoEn: instante('publicado_en'),
+  },
+  (t) => [uniqueIndex('publicacion_pk').on(t.edicionId, t.version)],
+);

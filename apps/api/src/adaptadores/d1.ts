@@ -3,6 +3,7 @@ import { drizzle } from 'drizzle-orm/d1';
 import { asignacionRol, auditoria, edicion, idempotencia, schema, usuario } from '@unsch/database';
 import { insertsEscritura } from './d1Comun';
 import { catalogoD1 } from './d1Catalogo';
+import { programacionD1 } from './d1Programacion';
 import type { Alcance } from '@unsch/domain';
 import type { AsignacionGuardada, RegistroAuditoria, Repos } from '../aplicacion/puertos';
 
@@ -54,6 +55,7 @@ export function reposD1(d1: D1Database): Repos {
 
   return {
     catalogo: catalogoD1(db),
+    programacion: programacionD1(db),
     identidad: {
       async usuarioPorCorreo(correo) {
         return (await db.select().from(usuario).where(eq(usuario.correo, correo)).get()) ?? null;

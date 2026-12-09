@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import {
+  CalendarDays,
   ClipboardCheck,
   LayoutDashboard,
   Library,
@@ -19,6 +20,7 @@ const MENU = [
   { ruta: '/admin', etiqueta: 'Panel', icono: LayoutDashboard },
   { ruta: '/admin/escuelas', etiqueta: 'Escuelas', icono: School },
   { ruta: '/admin/catalogo', etiqueta: 'Catálogo', icono: Library },
+  { ruta: '/admin/programacion', etiqueta: 'Programación', icono: CalendarDays },
   { ruta: '/admin/resultados', etiqueta: 'Resultados', icono: Trophy },
   { ruta: '/admin/validacion', etiqueta: 'Validación', icono: ClipboardCheck },
   { ruta: '/admin/auditoria', etiqueta: 'Auditoría', icono: ScrollText },

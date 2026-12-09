@@ -19,6 +19,8 @@
       "migrations_dir": "../../packages/database/migrations",
     },
   ],
+  // R2 simulado en local (wrangler dev); no crea nada en la cuenta.
+  "r2_buckets": [{ "binding": "INSTANTANEAS", "bucket_name": "unsch-fedup-snapshots-local" }],
   "env": {
     // Staging en workers.dev (sin dominio propio ni cambios de DNS). Autorizado 2026-12-09.
     "staging": {

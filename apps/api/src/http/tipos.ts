@@ -1,5 +1,10 @@
 import type { Asignacion } from '@unsch/domain';
-import type { Repos, Usuario, VerificadorIdentidad } from '../aplicacion/puertos';
+import type {
+  AlmacenInstantaneas,
+  Repos,
+  Usuario,
+  VerificadorIdentidad,
+} from '../aplicacion/puertos';
 
 export interface Dependencias {
   /** Reloj inyectable (doc 16 §5). */
@@ -8,6 +13,8 @@ export interface Dependencias {
   /** Construye los adaptadores para el entorno de la solicitud. `null` = identidad no configurada (falla cerrada). */
   verificador: (env: Env) => VerificadorIdentidad | null;
   repos: (env: Env) => Repos;
+  /** `null` si el entorno no tiene bucket de instantáneas. */
+  almacen: (env: Env) => AlmacenInstantaneas | null;
 }
 
 export interface Variables {

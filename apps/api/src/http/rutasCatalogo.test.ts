@@ -67,6 +67,7 @@ function montar(estadoEdicion: 'BORRADOR' | 'CERRADA' = 'BORRADOR') {
     generarId: () => `id-${++n}`,
     verificador: () => verificadorDesarrollo(),
     repos: () => mem.repos,
+    almacen: () => null,
   };
   const app = crearApp(deps);
   const pedir = (

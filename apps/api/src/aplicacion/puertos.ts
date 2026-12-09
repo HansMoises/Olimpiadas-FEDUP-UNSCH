@@ -1,5 +1,5 @@
 import type { Alcance, EstadoEdicion, OrigenEscuela, Rol, TipoMarca } from '@unsch/domain';
-import type { Catalogo, Edicion, Escuela, Prueba } from '@unsch/contracts';
+import type { Catalogo, DatosPublicos, Edicion, Escuela, Fixture, Prueba } from '@unsch/contracts';
 
 /** Identidad verificada por el proveedor (Cloudflare Access en staging/producción). */
 export interface Identidad {
@@ -143,8 +143,102 @@ export interface CatalogoRepo {
   actualizarPrueba(id: string, cambios: CambiosPrueba, escritura: Escritura): Promise<void>;
 }
 
+export type EstadoEncuentro = DatosPublicos['encuentros'][number]['estado'];
+
+export interface InfoCompetencia {
+  id: string;
+  edicionId: string;
+  edicionEstado: EstadoEdicion;
+  tipo: 'COLECTIVA' | 'INDIVIDUAL';
+}
+
+export interface EncuentroGuardado {
+  id: string;
+  competenciaId: string;
+  edicionId: string;
+  edicionEstado: EstadoEdicion;
+  localId: string;
+  visitanteId: string;
+  sedeId: string | null;
+  inicio: string | null;
+  duracionMin: number;
+  estado: EstadoEncuentro;
+}
+
+export interface SorteoAGuardar {
+  id: string;
+  competenciaId: string;
+  semilla: string;
+  algoritmo: string;
+  numeroGrupos: number;
+  participantes: string[];
+  resultado: string[][];
+  ejecutadoPor: string;
+  ejecutadoEn: string;
+  grupos: { id: string; nombre: string; orden: number; escuelaIds: string[] }[];
+  encuentros: {
+    id: string;
+    grupoId: string;
+    ronda: number;
+    localId: string;
+    visitanteId: string;
+  }[];
+}
+
+export interface ProgramacionRepo {
+  sedes(): Promise<{ id: string; nombre: string }[]>;
+  competencia(id: string): Promise<InfoCompetencia | null>;
+  escuelasActivas(ids: string[]): Promise<string[]>;
+  participantes(competenciaId: string): Promise<{ sorteada: boolean; escuelaIds: string[] }>;
+  fijarParticipantes(
+    competenciaId: string,
+    escuelaIds: string[],
+    escritura: Escritura,
+  ): Promise<void>;
+  /** Lanza ErrorConflicto si la competencia ya tiene sorteo. */
+  guardarSorteo(s: SorteoAGuardar, escritura: Escritura): Promise<void>;
+  fixture(competenciaId: string): Promise<Fixture | null>;
+  encuentro(id: string): Promise<EncuentroGuardado | null>;
+  /** Encuentros con fecha de la edición (para detectar conflictos). */
+  agenda(edicionId: string): Promise<EncuentroGuardado[]>;
+  programar(
+    id: string,
+    cambios: {
+      sedeId: string;
+      inicio: string;
+      duracionMin: number;
+      estado: EstadoEncuentro;
+      motivoReprogramacion: string | null;
+    },
+    escritura: Escritura,
+  ): Promise<void>;
+  datosPublicos(edicionId: string): Promise<Omit<DatosPublicos, 'version' | 'publicadoEn'> | null>;
+  ultimaPublicacion(
+    edicionId: string,
+  ): Promise<{ version: number; publicadoEn: string; encuentros: number } | null>;
+  registrarPublicacion(
+    p: {
+      edicionId: string;
+      version: number;
+      archivo: string;
+      bytes: number;
+      encuentros: number;
+      publicadoPor: string;
+      publicadoEn: string;
+    },
+    escritura: Escritura,
+  ): Promise<void>;
+}
+
+/** Almacén de instantáneas públicas (R2 en staging/producción). */
+export interface AlmacenInstantaneas {
+  guardar(clave: string, cuerpo: string, cacheControl: string): Promise<void>;
+  leer(clave: string): Promise<{ cuerpo: ReadableStream | string; etag: string } | null>;
+}
+
 export interface Repos {
   catalogo: CatalogoRepo;
+  programacion: ProgramacionRepo;
   identidad: IdentidadRepo;
   auditoria: AuditoriaRepo;
   idempotencia: IdempotenciaRepo;

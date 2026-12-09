@@ -37,6 +37,7 @@ function montar() {
     generarId: () => `id-${++n}`,
     verificador: () => verificadorDesarrollo(),
     repos: () => mem.repos,
+    almacen: () => null,
   };
   const app = crearApp(deps);
   const pedir = (ruta: string, init: RequestInit & { como?: string } = {}) => {

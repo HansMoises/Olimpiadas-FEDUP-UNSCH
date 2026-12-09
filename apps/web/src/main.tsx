@@ -9,6 +9,8 @@ import { EnConstruccion } from './pages/EnConstruccion';
 import { Panel } from './pages/admin/Panel';
 import { Escuelas } from './pages/admin/Escuelas';
 import { Catalogo } from './pages/admin/Catalogo';
+import { ProgramacionAdmin } from './pages/admin/ProgramacionAdmin';
+import { Programacion } from './pages/Programacion';
 
 const raiz = document.getElementById('root');
 if (!raiz) throw new Error('No se encontró #root');
@@ -19,7 +21,7 @@ createRoot(raiz).render(
       <Routes>
         <Route element={<LayoutPublico />}>
           <Route index element={<Inicio />} />
-          <Route path="programacion" element={<EnConstruccion titulo="Programación" />} />
+          <Route path="programacion" element={<Programacion />} />
           <Route path="resultados" element={<EnConstruccion titulo="Resultados" />} />
           <Route path="clasificacion" element={<EnConstruccion titulo="Clasificación general" />} />
           <Route path="medallero" element={<EnConstruccion titulo="Medallero" />} />
@@ -29,6 +31,7 @@ createRoot(raiz).render(
           <Route index element={<Panel />} />
           <Route path="escuelas" element={<Escuelas />} />
           <Route path="catalogo" element={<Catalogo />} />
+          <Route path="programacion" element={<ProgramacionAdmin />} />
           <Route path="*" element={<EnConstruccion titulo="Módulo en construcción" />} />
         </Route>
       </Routes>
