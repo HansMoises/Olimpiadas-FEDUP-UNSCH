@@ -83,4 +83,7 @@ Spec: `specs/identidad/`. Estado: T1–T10 completas **en local**.
 - Verificado: 44 pruebas (incluye JWT firmados con claves generadas, caducados, de otra audiencia y otra clave), typecheck, lint, build y prueba manual contra D1 local (401/403/201/replay/409, una sola entrada de auditoría por clave).
 - Pendiente con autorización: activar Cloudflare Zero Trust (riesgo R-20: puede pedir método de pago), crear la aplicación de Access para staging, aplicar la migración 0002 en D1 staging y desplegar. Mientras tanto, staging responde 503 en `/admin/*`.
 - Nota operativa: en Windows, detener una tarea de `wrangler dev` deja procesos `workerd` huérfanos que bloquean `.wrangler/state`; hay que cerrarlos antes de recrear la base local.
+- 2026-12-09 (autorizado): Zero Trust activado **sin método de pago** (equipo `unsch-fedup.cloudflareaccess.com`, sesión 12 h; R-20 no se materializó). IdP: PIN de un solo uso por correo. Aplicación de Access «UNSCH FEDUP — panel (staging)» sobre `/admin` y `/api/v1/admin` del Worker de staging; política: solo el correo del solicitante. Migración 0002 aplicada en D1 staging; redesplegado con `ACCESS_TEAM_DOMAIN` y `ACCESS_AUD`.
+- Verificado en staging: `/admin` y `/api/v1/admin/*` redirigen (302) al login de Access; JWT falsos y `X-Dev-Usuario` no llegan al Worker; la portada sigue pública.
+- 2026-12-09 (autorizado): creado el primer ADMIN global en D1 staging (correo del solicitante), con su registro de auditoría `ROL_OTORGADO` por `sistema-bootstrap`. El correo no se guarda en el repositorio.
 
