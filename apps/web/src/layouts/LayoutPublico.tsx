@@ -91,13 +91,14 @@ export function LayoutPublico() {
             <span className="hidden rounded-lg border border-dorado/40 bg-guindo-oscuro/60 px-2.5 py-1.5 text-xs font-semibold sm:inline">
               Edición 2027
             </span>
-            <NavLink
-              to="/admin"
+            {/* Navegación completa (no SPA): así la petición pasa por Cloudflare Access y pide el inicio de sesión. */}
+            <a
+              href="/admin"
               className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-dorado-suave px-3 text-xs font-semibold text-grafito hover:bg-dorado"
             >
               <LockKeyhole className="size-4" aria-hidden="true" />
               <span className="hidden sm:inline">Acceso organizadores</span>
-            </NavLink>
+            </a>
           </div>
         </div>
       </header>
