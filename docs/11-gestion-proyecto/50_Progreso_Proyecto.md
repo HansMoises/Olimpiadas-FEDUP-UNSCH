@@ -120,3 +120,4 @@ Spec: `specs/resultados/`. T1–T9 completas.
 - ESLint: se permite el prefijo `_` para variables descartadas al desestructurar.
 - 2026-12-09 (autorizado): segunda cuenta para la demostración en staging: rol **VALIDADOR** global en D1 staging (auditado, `sistema-bootstrap`) y agregada a la política de Access «Organizadores autorizados (staging)». Los correos no se guardan en el repositorio. Pendiente: pantalla de gestión de usuarios (hoy los roles se asignan por API).
 
+- 2026-12-09 (autorizado): en staging se agregan el rol **ORGANIZADOR** (además de VALIDADOR) a la segunda cuenta y 2 sedes demostrativas (`es_demo = 1`, auditadas) para poder programar partidos en la demostración. Se reemplazarán por las sedes oficiales (PV pendiente).
