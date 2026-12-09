@@ -1,4 +1,4 @@
-# CI de UNSCH SPORTS (doc 19 §2). Solo verifica: no despliega ni usa secretos de Cloudflare.
+# CI de UNSCH FEDUP (doc 19 §2). Solo verifica: no despliega ni usa secretos de Cloudflare.
 name: CI
 on:
   pull_request:

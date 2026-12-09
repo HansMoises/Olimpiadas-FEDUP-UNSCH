@@ -64,3 +64,8 @@ Spec: `specs/fundamentos/`. Estado: T1–T10 completas en local.
 - Verificado: typecheck, lint, 22 pruebas, build y arranque local de API y web.
 - Notas: `npm audit` reporta 4 vulnerabilidades moderadas en esbuild, solo vía drizzle-kit (herramienta de desarrollo, no llega a producción). El escudo UNSCH pesa 445 KB y se optimizará (WebP) en EP-14. Las fuentes se cargan de Google Fonts; evaluar autoalojarlas.
 - Pendiente del Sprint 2: crear el repositorio privado en GitHub (requiere autorización y `gh` o la web), primer commit, y la verificación de caché de doc 30 §5 (requiere `cf auth login`).
+- 2026-12-09: repositorio privado `HansMoises/Olimpiadas-FEDUP-UNSCH` creado; CI verde (acciones v7). Inspección de solo lectura de la cuenta Cloudflare: subdominios libres, R2 habilitado sin método de pago, 3 Workers de otros proyectos que comparten la cuota (ver doc 35 §2).
+- Para cerrar el Sprint 2 solo queda la verificación de caché (doc 30 §5), que requiere crear recursos y desplegar a staging: **necesita autorización expresa**.
+- 2026-12-09 (autorizado): nombre técnico cambiado a **UNSCH FEDUP** (`unsch-fedup`). Creados D1 `unsch-fedup-staging` (región ENAM, migraciones 0000–0001 aplicadas, sin datos demo) y R2 `unsch-fedup-snapshots-staging`. Desplegado `unsch-fedup-api-staging` en https://unsch-fedup-api-staging.hans-garcia-27.workers.dev (web + API; DNS sin tocar). Smoke tests OK (health 200, admin 401, SPA 200).
+- Verificaciones de caché (doc 30 §6): 1 aprobada, 3 medida (~22 s), 2 y 4 pendientes de autorización (DNS e instalación de k6).
+

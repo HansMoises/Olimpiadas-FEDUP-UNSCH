@@ -1,7 +1,7 @@
 # 01 — Visión del Proyecto
 
 ## Declaración de visión
-Para la comunidad universitaria de la UNSCH y el público general, que necesitan saber **qué se juega, dónde, cuándo y cómo va cada escuela**, UNSCH SPORTS es la plataforma oficial de los Juegos Inter Escuelas. Centraliza la programación, los resultados validados, las clasificaciones y el historial. Ofrece una experiencia móvil rápida y confiable incluso en los picos de las finales. Para la organización (FEDUP UNSCH), reemplaza las hojas sueltas y los mensajes dispersos por un flujo de registro → validación → publicación con auditoría.
+Para la comunidad universitaria de la UNSCH y el público general, que necesitan saber **qué se juega, dónde, cuándo y cómo va cada escuela**, UNSCH FEDUP es la plataforma oficial de los Juegos Inter Escuelas. Centraliza la programación, los resultados validados, las clasificaciones y el historial. Ofrece una experiencia móvil rápida y confiable incluso en los picos de las finales. Para la organización (FEDUP UNSCH), reemplaza las hojas sueltas y los mensajes dispersos por un flujo de registro → validación → publicación con auditoría.
 
 ## Objetivo general
 Desarrollar un sistema web integral para gestionar, administrar, seguir y difundir los Juegos Inter Escuelas de la UNSCH. El sistema centraliza la programación, los resultados, las estadísticas, las clasificaciones, el medallero, los reportes y el historial en una plataforma segura, accesible y escalable.

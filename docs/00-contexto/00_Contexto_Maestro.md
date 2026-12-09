@@ -11,7 +11,7 @@
 - **18° JUEGOS INTER ESCUELAS 2027 FEDUP UNSCH**
 - Organización deportiva: FEDUP UNSCH · Ayacucho, Perú
 - Eslogan provisional: *31 escuelas, una sola pasión.*
-- Nombre técnico (no visible como marca): `UNSCH SPORTS`
+- Nombre técnico (no visible como marca): `UNSCH FEDUP`
 
 ## 2. Hechos aportados por el solicitante
 

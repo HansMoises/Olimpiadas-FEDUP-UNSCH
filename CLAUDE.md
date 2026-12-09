@@ -1,7 +1,7 @@
-# CLAUDE.md — UNSCH SPORTS (18° Juegos Inter Escuelas 2027 FEDUP UNSCH)
+# CLAUDE.md — UNSCH FEDUP (18° Juegos Inter Escuelas 2027 FEDUP UNSCH)
 
 Plataforma web pública + administrativa para los Juegos Inter Escuelas de la UNSCH (Ayacucho, Perú).
-Nombre técnico: `UNSCH SPORTS`. Nombre visible obligatorio: **18° JUEGOS INTER ESCUELAS 2027 FEDUP UNSCH**.
+Nombre técnico: `UNSCH FEDUP` (recursos Cloudflare con prefijo `unsch-fedup`, decisión del solicitante 2026-12-09). Nombre visible obligatorio: **18° JUEGOS INTER ESCUELAS 2027 FEDUP UNSCH**.
 
 ## Leer al iniciar sesión
 1. Este archivo.

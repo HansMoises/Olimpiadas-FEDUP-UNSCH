@@ -18,7 +18,7 @@
 | PV-12 | Lista oficial de las 31 escuelas (nombres exactos y abreviaturas) | Vicerrectorado Académico | Seeds |
 | PV-13 | Responsables de registro y validación por sede y disciplina | FEDUP UNSCH | RN-031/032 |
 | PV-14 | Contacto institucional y redes sociales oficiales para el pie de página | Bienestar Universitario | Footer |
-| PV-15 | Acceso a la cuenta Cloudflare (sesión del `cf` CLI) y consumo actual de otros proyectos | Solicitante | Sprint 2/12 |
+| PV-15 | **Resuelto 2026-12-09:** sesión `cf` activa; inventario de la cuenta en `35_Cloudflare.md` §2. Falta medir el consumo diario de los Workers existentes | Solicitante | Sprint 2/12 |
 | PV-16 | **Resuelto 2026-12-09: no se registra método de pago.** Si R2 lo exige, se usa Static Assets (ADR-002) | Solicitante | ADR-002 |
 | PV-17 | ~~Proveedor de identidad para administradores~~ **Resuelto 2026-12-09: Cloudflare Access (ADR-004)**. Falta definir el IdP (Google u OTP por correo) con TI UNSCH | Solicitante / TI UNSCH | Sprint 3 |
 | PV-18 | ~~¿Repositorio privado o público?~~ **Resuelto 2026-12-09: privado** | Solicitante | Sprint 2 |

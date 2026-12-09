@@ -64,3 +64,14 @@ Además: pausa con `document.hidden`, backoff exponencial con jitter ante errore
 4. Prueba k6 a pequeña escala en staging (no en producción).
 
 Hasta completarlas, ninguna capacidad de usuarios se declara comprobada.
+
+## 6. Resultados de las verificaciones (Sprint 2, 2026-12-09, staging en workers.dev)
+| # | Verificación | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | Las solicitudes a Static Assets no suman a la cuota de Workers | **Aprobada** | 200 solicitudes a `/`, `/medallero`, logo y JS generaron **0** invocaciones; Workers Observability registró solo rutas `/api/*` (26) |
+| 2 | Cache Rule sobre el dominio R2 cachea JSON y respeta `Cache-Control` | **Pendiente** | Requiere un dominio personalizado para el bucket (registro DNS en `mesa-maestra.site`): necesita autorización de DNS |
+| 3 | Latencia real de despliegue de la opción A | **Medida: ~22 s** | 21 s de `wrangler deploy` + 0,7 s hasta ser visible en el borde. Suficiente como respaldo; para resultados en vivo se mantiene R2 (escritura en segundos) |
+| 4 | Prueba k6 a pequeña escala en staging | **Pendiente** | Requiere instalar k6 (autorización de instalación global) |
+
+Hallazgo adicional: Static Assets sirve por defecto `Cache-Control: max-age=0, must-revalidate`. Se añadió `apps/web/public/_headers`: `/assets/*` queda inmutable por 1 año y `/logos/*` con 1 día (verificado en staging).
+

@@ -33,11 +33,13 @@ Fuentes: documentación oficial consultada el **2026-12-09**. Hay que revisar la
 - El comportamiento detallado de `not_found_handling` para el SPA (se verifica en el Sprint 2).
 - Si existe un límite práctico de frecuencia de despliegues. No se encontró ninguno documentado; solo la retención de 100 versiones.
 
-## 2. Estado de la cuenta
-- `cf` CLI v0.15.0 instalado, **sin sesión** (`cf auth whoami` → *Not logged in*).
-- Wrangler no está instalado globalmente. Se instalará como dependencia de desarrollo del proyecto en el Sprint 2 (no global).
-- No se verificaron el DNS del dominio ni el consumo de otros proyectos (PV-15). **El enlace del panel no implica acceso.**
-
+## 2. Estado de la cuenta (inspección de solo lectura, 2026-12-09)
+- `cf` v0.15.0 con sesión OAuth del solicitante. Wrangler 4 como dependencia local de `apps/api` (no global).
+- Una cuenta (ID del panel ya conocido). Zona `mesa-maestra.site`: activa, **plan Free**.
+- DNS actual de la zona (no se modificó): `A` del apex y `CNAME www` (proxied), registros `MX` y `TXT` del correo y `AAAA casilla` (proxied). **`olimpiadas` y `olimpiadas-dev` están libres.**
+- Workers existentes de otros proyectos: `casilla-sat-huamanga`, `mesa-maestra-api`, `gastospro`. No hay choque con `unsch-fedup-api`. **Comparten la cuota diaria de 100 000 solicitudes de la cuenta**: hay que medir su consumo antes de producción (R-cuota).
+- R2 **ya está habilitado** en la cuenta (buckets `casilla-documentos-pruebas` y `mesa-maestra-fotos`) y el perfil de facturación **no muestra método de pago**. Conclusión: la vía principal de ADR-002 (R2 + CDN) es viable sin registrar tarjeta.
+- Pendiente con autorización: crear el bucket y la base D1 del proyecto, el primer despliegue a staging y la verificación de caché (doc 30 §5). Nada de esto se ha hecho.
 ## 3. Presupuesto técnico preliminar
 | Recurso | Uso esperado | Costo |
 |---|---|---|

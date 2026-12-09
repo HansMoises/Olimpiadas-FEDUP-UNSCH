@@ -43,7 +43,7 @@ flowchart LR
 C4Context
   Person(pub, "Público", "Estudiantes, docentes, familias")
   Person(adm, "Organización", "FEDUP UNSCH: registro, validación, comunicaciones")
-  System(sys, "UNSCH SPORTS", "Programación, resultados, clasificación, medallero, reportes")
+  System(sys, "UNSCH FEDUP", "Programación, resultados, clasificación, medallero, reportes")
   System_Ext(cf, "Cloudflare", "CDN, Workers, D1, R2, Access, Turnstile")
   System_Ext(gh, "GitHub", "Código y CI/CD")
   Rel(pub, sys, "Consulta (HTTPS, sin login)")

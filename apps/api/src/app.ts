@@ -15,7 +15,7 @@ export function crearApp(deps: Dependencias = { ahora: () => new Date() }) {
     const entorno = (c.env?.APP_ENV ?? 'local') as Entorno;
     const cuerpo = SaludSchema.parse({
       status: 'ok',
-      servicio: 'unsch-sports-api',
+      servicio: 'unsch-fedup-api',
       entorno,
       instante: deps.ahora().toISOString(),
     });

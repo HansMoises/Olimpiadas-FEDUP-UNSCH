@@ -6,7 +6,7 @@ Complementa `15_Arquitectura_Software.md` (despliegue, C4 nivel 1, secuencia) y 
 
 ```mermaid
 C4Container
-  title UNSCH SPORTS — contenedores (propuesta, ADR-002 pendiente)
+  title UNSCH FEDUP — contenedores (propuesta, ADR-002 pendiente)
   Person(visitante, "Visitante", "Consulta sin cuenta")
   Person(staff, "Personal FEDUP", "Organizadores, registradores, validadores")
   System_Boundary(cf, "Cloudflare (plan Free)") {
