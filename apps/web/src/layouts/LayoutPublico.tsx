@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router';
 import { LockKeyhole } from 'lucide-react';
 import { NAV_PUBLICA } from './navegacion';
+import { DEMOSTRATIVOS_PERMITIDOS } from '../entorno';
 
 const ENLACES_ESCRITORIO = [
   { ruta: '/', etiqueta: 'Inicio' },
@@ -10,7 +11,8 @@ const ENLACES_ESCRITORIO = [
   { ruta: '/#escuelas', etiqueta: 'Escuelas' },
   { ruta: '/clasificacion', etiqueta: 'Clasificación' },
   { ruta: '/medallero', etiqueta: 'Medallero' },
-  { ruta: '/#noticias', etiqueta: 'Noticias' },
+  // Noticias: solo hay contenido demostrativo; en producción se oculta hasta tener el módulo de contenidos.
+  ...(DEMOSTRATIVOS_PERMITIDOS ? [{ ruta: '/#noticias', etiqueta: 'Noticias' }] : []),
 ];
 
 /** Encabezado y pie del portal, fieles a «Pantalla 01 — Inicio» (referencia visual aprobada). */

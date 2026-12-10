@@ -38,4 +38,4 @@ Monorepo npm workspaces (`apps/web`, `apps/api`, `packages/{domain,contracts,dat
 - Los datos nunca van en migraciones (CI lo verifica); los demo están en `packages/database/seeds/`.
 
 ## Estado
-Sprints 0, 1 y 2 cerrados (Sprint 2 con 2 verificaciones de caché diferidas). Staging: https://unsch-fedup-api-staging.hans-garcia-27.workers.dev. Sprint 3 cerrado (Access activo en staging). Sprint 4 (catálogo) en curso: fase A lista en local. Ver 50_Progreso_Proyecto.md.
+Sprints 0–13 completos. **Producción: https://juegos.mesa-maestra.site** (Worker `unsch-fedup-api-prod`, D1 `unsch-fedup-prod`). Staging: https://unsch-fedup-api-staging.hans-garcia-27.workers.dev. Desplegar SIEMPRE con `npm run deploy:<staging|production>` y verificar con `node scripts/humo.mjs <url> <entorno>`. Sigue el Sprint 14 (operación durante el evento). Ver 50_Progreso_Proyecto.md.

@@ -219,3 +219,20 @@ Spec: `specs/pruebas-integrales/`.
 - **Verificado:** 30 E2E y 153 pruebas unitarias/integración, typecheck, lint y build.
 - Pendiente informativo: 4 vulnerabilidades moderadas de `drizzle-kit` (herramienta de desarrollo, por un esbuild antiguo); no llegan a producción.
 
+## Sprint 13 — Despliegue a producción (2026-12-10, autorizado)
+Decisiones del solicitante: dominio `juegos.mesa-maestra.site`; crear recursos y desplegar; acceso inicial solo para el solicitante (ADR-013).
+- **Recursos creados (plan Free, sin método de pago):** D1 `unsch-fedup-prod` (ENAM), R2 `unsch-fedup-snapshots-prod`, Worker `unsch-fedup-api-prod` con dominio propio (sin workers.dev) y app de Access de producción (solo el correo del solicitante).
+- **DNS:** un único registro nuevo (`AAAA juegos`); los 9 existentes no se modificaron.
+- **Datos:** migraciones 0000–0009, catálogo aportado, reglas propuestas y ADMIN bootstrap auditado. 0 filas demostrativas.
+- **Producción sin datos demostrativos (RN-026):**
+  - web compilada por entorno; la portada reemplaza las secciones de ejemplo por «Sigue los juegos»;
+  - se oculta «Noticias»;
+  - `scripts/desplegar.mjs` bloquea el despliegue si hay filas `es_demo`.
+- **Funciones agregadas para operar en producción:** alta de sedes oficiales desde el panel (PV-06); frontón incluido en Programación.
+- **Verificación:**
+  - 11/11 pruebas de humo en staging y producción (`scripts/humo.mjs`): portada, rutas, cabeceras de seguridad, entorno, Access obligatorio, cabecera de desarrollo ignorada y PWA;
+  - 154 pruebas unitarias y 30 E2E;
+  - revisión visual de la portada de producción.
+- **Documentación:** doc 37 (despliegue, reversión, congelamiento y accesos) y doc 38 (guía por rol para la capacitación).
+- **Pendiente:** el solicitante debe pulsar «Publicar» en producción (primera instantánea) y registrar las sedes. Además: datos oficiales PV-01/02/03/06/07/08/11, token de analíticas en producción y k6.
+
