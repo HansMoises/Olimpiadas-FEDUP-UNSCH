@@ -131,7 +131,7 @@ function Registro({ e, formato }: { e: EncuentroAdmin; formato: FormatoMarcador 
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="font-semibold">
-            {e.local.nombre} <span className="text-grafito/50">vs</span> {e.visitante.nombre}
+            {e.local.nombre} <span className="text-grafito/70">vs</span> {e.visitante.nombre}
           </p>
           <p className="text-xs text-grafito/70">
             {e.grupo} · {e.inicio ? hora(e.inicio) : 'sin programar'}

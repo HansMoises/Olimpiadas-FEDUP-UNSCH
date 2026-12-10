@@ -60,6 +60,18 @@ describe('API pública', () => {
 });
 
 describe('Identidad (CA1, CA6)', () => {
+  it('cabeceras de seguridad en todas las respuestas (RNF-006)', async () => {
+    const { pedir } = montar();
+    for (const ruta of ['/health', '/admin/yo']) {
+      const r = await pedir(ruta);
+      expect(r.headers.get('Content-Security-Policy')).toContain("default-src 'none'");
+      expect(r.headers.get('Strict-Transport-Security')).toBe('max-age=31536000');
+      expect(r.headers.get('X-Content-Type-Options')).toBe('nosniff');
+      expect(r.headers.get('X-Frame-Options')).toBe('DENY');
+      expect(r.headers.get('Referrer-Policy')).toBe('strict-origin-when-cross-origin');
+    }
+  });
+
   it('401 sin identidad, 403 sin roles', async () => {
     const { pedir } = montar();
     expect((await pedir('/admin/yo')).status).toBe(401);

@@ -205,7 +205,7 @@ export function Resultados() {
                           )}
                         </span>
                       </div>
-                      <p className="mt-1 text-center text-xs text-grafito/60">
+                      <p className="mt-1 text-center text-xs text-grafito/70">
                         {m.parciales.map((p) => `${p[0]}–${p[1]}`).join(' · ')}
                       </p>
                     </article>

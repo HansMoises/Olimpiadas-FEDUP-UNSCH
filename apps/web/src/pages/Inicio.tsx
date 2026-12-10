@@ -682,7 +682,7 @@ function Noticias() {
               />
             ))}
           </div>
-          <p className="text-[11px] text-grafito/60">
+          <p className="text-[11px] text-grafito/70">
             Imágenes ilustrativas, no corresponden a ediciones reales.
           </p>
         </div>

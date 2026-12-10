@@ -34,3 +34,28 @@ jobs:
         run: npx wrangler d1 migrations apply DB --local
         env:
           CI: 'true'
+
+  e2e:
+    # Sprint 12: E2E, accesibilidad (axe) y CSP en un entorno aislado (D1/R2 locales); sin secretos ni despliegues.
+    needs: verificar
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        env:
+          PW_CANAL: chromium
+          CI: 'true'
+      - name: Informe de Playwright si falla
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: informe-playwright
+          path: playwright-report/
+          retention-days: 7

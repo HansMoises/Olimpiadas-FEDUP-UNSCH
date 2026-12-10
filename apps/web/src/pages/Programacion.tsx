@@ -215,7 +215,7 @@ export function Programacion() {
                                   {e.marcador.local} – {e.marcador.visitante}
                                 </span>
                               ) : (
-                                <span className="text-grafito/50">vs</span>
+                                <span className="text-grafito/70">vs</span>
                               )}{' '}
                               {indices.escuela.get(e.visitanteId)}
                             </p>

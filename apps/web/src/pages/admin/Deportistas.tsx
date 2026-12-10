@@ -123,7 +123,7 @@ function NuevoDeportista({ escuelaId, alCrear }: { escuelaId: string; alCrear: (
           «Deportista de su escuela». El consentimiento se puede retirar en cualquier momento.
         </span>
       </label>
-      <p className="text-xs text-grafito/60">
+      <p className="text-xs text-grafito/70">
         Solo se registran estos datos: no se piden DNI, teléfono ni datos de salud. El código de
         matrícula nunca se publica.
       </p>
@@ -166,7 +166,7 @@ function Tarjeta({
   };
   if (d.anonimizado) {
     return (
-      <li className="rounded-lg border border-dashed border-borde bg-gris/60 p-4 text-sm text-grafito/60">
+      <li className="rounded-lg border border-dashed border-borde bg-gris/60 p-4 text-sm text-grafito/70">
         Deportista retirado (datos anonimizados) · {d.inscripciones.length} inscripciones
       </li>
     );
@@ -222,7 +222,7 @@ function Tarjeta({
       </div>
       <ul className="flex flex-wrap gap-2">
         {d.inscripciones.length === 0 && (
-          <li className="text-xs text-grafito/60">Sin inscripciones.</li>
+          <li className="text-xs text-grafito/70">Sin inscripciones.</li>
         )}
         {d.inscripciones.map((i) => (
           <li
@@ -247,7 +247,7 @@ function Tarjeta({
                 <X className="size-3.5" aria-hidden="true" />
               </button>
             )}
-            {i.motivo && <span className="text-grafito/60">({i.motivo})</span>}
+            {i.motivo && <span className="text-grafito/70">({i.motivo})</span>}
           </li>
         ))}
       </ul>

@@ -168,10 +168,10 @@ function ItemIndividual({ r, alResolver }: { r: ItemColaIndividual; alResolver: 
             return (
               <li key={f.participanteId} className="tabular-nums">
                 <strong className="inline-block w-6 text-guindo">{f.posicion ?? '–'}</strong>
-                {e?.escuela} <span className="text-xs text-grafito/60">({e?.etiqueta})</span> ·{' '}
+                {e?.escuela} <span className="text-xs text-grafito/70">({e?.etiqueta})</span> ·{' '}
                 {f.estado === 'NORMAL' ? formatearMarca(r.tipoMarca, f.marca) : f.estado}
                 {f.intentos && f.intentos.length > 0 && (
-                  <span className="text-xs text-grafito/60">
+                  <span className="text-xs text-grafito/70">
                     {' '}
                     [
                     {f.intentos
@@ -184,7 +184,7 @@ function ItemIndividual({ r, alResolver }: { r: ItemColaIndividual; alResolver: 
             );
           })}
           {d.precision && (
-            <li className="text-xs text-grafito/60">
+            <li className="text-xs text-grafito/70">
               Cronometraje {d.precision === 'MANUAL' ? 'manual' : 'electrónico'}
             </li>
           )}

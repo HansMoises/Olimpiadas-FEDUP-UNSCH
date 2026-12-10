@@ -199,3 +199,23 @@ Spec: `specs/inscripciones/`. Decisiones del solicitante registradas en **ADR-01
   - typecheck, lint y build.
 - **Pendiente:** el texto del consentimiento (PV-11) y los cupos y requisitos académicos (RN-008, PV).
 
+## Sprint 12 — Pruebas integrales (iniciado 2026-12-09/10, aprobado)
+Spec: `specs/pruebas-integrales/`.
+- **E2E (Playwright 1.65, Apache-2.0)** con el Edge instalado (en CI, Chromium), en un **entorno aislado**: D1/R2 propias en `.wrangler/e2e`, recreadas en cada corrida con migraciones y semillas; API en :8788; web en :5174 y build de producción en :5175. Flujos cubiertos:
+  - navegación pública y pestañas;
+  - **responsive** sin desborde (públicas a 360/390/768/1440; panel a 360/768/1440);
+  - menú del celular y menú filtrado del delegado; cuenta sin roles;
+  - ciclo sorteo → programación → registro → validación → público;
+  - inscripción con aprobación; descarga de PDF y Word.
+- **Accesibilidad (axe-core 4.14, WCAG 2.2 AA):** 12 páginas sin violaciones críticas ni graves. Se corrigió el contraste: verde `exito` #188038 (5,0:1) y grises secundarios al 70 % (5,8:1).
+- **Seguridad:**
+  - cabeceras en estáticos (`_headers`: CSP sin `unsafe-eval`, HSTS, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, COOP) y en la API (`secureHeaders`, CSP `default-src 'none'`);
+  - Zod en modo `jitless`;
+  - **CSP probada con el build de producción**, con control negativo (un script en línea queda bloqueado): el sitio y los reportes Word/PDF funcionan sin violaciones;
+  - `connect-src` incluye las fuentes de Google, que el service worker necesita.
+- **Recuperación:** `npm run db:respaldo:staging` (doc 36), con 29/29 tablas idénticas. Hallazgo: el export completo de D1 no es restaurable tal cual (orden alfabético frente a claves foráneas); el procedimiento es migraciones + datos.
+- **Carga:** `pruebas/carga/publico.js` (k6, 600 iteraciones ≈ 1,2 % de la cuota diaria, solo staging). **Ejecución pendiente**: k6 requiere instalación global (autorización del solicitante).
+- **CI:** nuevo job `e2e` (sin secretos ni despliegues).
+- **Verificado:** 30 E2E y 153 pruebas unitarias/integración, typecheck, lint y build.
+- Pendiente informativo: 4 vulnerabilidades moderadas de `drizzle-kit` (herramienta de desarrollo, por un esbuild antiguo); no llegan a producción.
+

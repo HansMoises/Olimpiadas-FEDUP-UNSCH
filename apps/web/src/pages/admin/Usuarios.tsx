@@ -249,7 +249,7 @@ function FilaUsuario({ u, o, alCambiar }: { u: UsuarioAdmin; o: Opciones; alCamb
       </div>
       <ul className="flex flex-wrap gap-2">
         {u.asignaciones.length === 0 && (
-          <li className="text-xs text-grafito/60">Sin roles vigentes (no puede entrar).</li>
+          <li className="text-xs text-grafito/70">Sin roles vigentes (no puede entrar).</li>
         )}
         {u.asignaciones.map((a) => (
           <li

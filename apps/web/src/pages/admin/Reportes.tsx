@@ -316,7 +316,7 @@ export function Reportes() {
                 ))}
               </select>
             </Campo>
-            <p className="w-full text-xs text-grafito/60">
+            <p className="w-full text-xs text-grafito/70">
               Datos: publicación v{datos.version}
               {datos.demostrativo && ' · los documentos se marcarán como DATOS DEMOSTRATIVOS'}
             </p>

@@ -59,7 +59,7 @@ function ListaPuntos({
         </button>
       </div>
       {valores.length === 0 && (
-        <p className="mt-1 text-xs text-grafito/60">Sin puntaje configurado.</p>
+        <p className="mt-1 text-xs text-grafito/70">Sin puntaje configurado.</p>
       )}
     </fieldset>
   );

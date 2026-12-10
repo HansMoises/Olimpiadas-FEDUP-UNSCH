@@ -26,7 +26,7 @@ function Lado({
     <div
       className={`flex items-center justify-between gap-2 px-3 py-1.5 ${gana ? 'bg-dorado-suave/60 font-bold' : ''}`}
     >
-      <span className={`truncate text-sm ${id ? '' : 'italic text-grafito/50'}`}>
+      <span className={`truncate text-sm ${id ? '' : 'italic text-grafito/70'}`}>
         {id ? (nombre.get(id) ?? id) : vacio ? 'Sin rival' : 'Por definir'}
       </span>
       {goles !== null && <span className="font-titular text-lg tabular-nums">{goles}</span>}

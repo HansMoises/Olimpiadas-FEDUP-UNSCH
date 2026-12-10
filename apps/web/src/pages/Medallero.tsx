@@ -105,7 +105,7 @@ export function Medallero() {
                             <Medalla posicion={x.posicion} />
                             <span className="font-medium">{nombre.get(x.escuelaId)}</span>
                             {x.etiqueta && (
-                              <span className="text-xs text-grafito/60">({x.etiqueta})</span>
+                              <span className="text-xs text-grafito/70">({x.etiqueta})</span>
                             )}
                           </li>
                         ))}

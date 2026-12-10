@@ -233,7 +233,7 @@ function FilaEncuentro({
     <li className="grid gap-2 rounded-lg border border-borde bg-white p-3 text-sm lg:grid-cols-[1fr_auto] lg:items-center">
       <div>
         <p className="font-semibold">
-          {e.local.nombre} <span className="text-grafito/50">vs</span> {e.visitante.nombre}
+          {e.local.nombre} <span className="text-grafito/70">vs</span> {e.visitante.nombre}
         </p>
         <p className="text-xs text-grafito/70">
           {e.grupo} · Fecha {e.ronda} ·{' '}

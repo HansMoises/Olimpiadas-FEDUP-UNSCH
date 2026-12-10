@@ -37,7 +37,7 @@ export function BarraActualizacion({ estado }: { estado: EstadoInstantanea }) {
             {desdeCopiaLocal
               ? 'Mostrando la copia guardada; verificando…'
               : `Actualizado ${haceCuanto(verificadoEn, ahora)}`}
-            <span className="text-grafito/50">· versión {datos.version}</span>
+            <span className="text-grafito/70">· versión {datos.version}</span>
           </>
         )}
       </span>

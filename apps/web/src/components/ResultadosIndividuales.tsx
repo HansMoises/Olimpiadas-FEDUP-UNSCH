@@ -55,7 +55,7 @@ function TablaMarcas({
               </td>
               <td className="px-3 py-2">
                 <span className="font-semibold">{e && nombre.get(e.escuelaId)}</span>
-                <span className="block text-xs text-grafito/60">{e?.etiqueta}</span>
+                <span className="block text-xs text-grafito/70">{e?.etiqueta}</span>
               </td>
               <td className="px-2 py-2 text-center">{e?.carril}</td>
               {conIntentos && (
@@ -100,7 +100,7 @@ function Combate({ h, nombre }: { h: Hoja; nombre: Map<string, string> }) {
         {color === 'ROJO' ? 'Rojo' : 'Azul'}
       </p>
       <p className="font-semibold">{e && nombre.get(e.escuelaId)}</p>
-      <p className="text-xs text-grafito/60">{e?.etiqueta}</p>
+      <p className="text-xs text-grafito/70">{e?.etiqueta}</p>
     </div>
   );
   return (
@@ -156,7 +156,7 @@ export function ResultadosIndividuales({
           </button>
         ))}
       </div>
-      <p className="text-xs text-grafito/60">
+      <p className="text-xs text-grafito/70">
         Participantes demostrativos: los nombres de los deportistas se publicarán cuando se
         habiliten las inscripciones.
       </p>

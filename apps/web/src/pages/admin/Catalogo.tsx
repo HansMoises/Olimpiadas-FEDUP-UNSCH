@@ -165,7 +165,7 @@ export function Catalogo() {
                           {c.pruebas.map((p) => (
                             <li key={p.id} className="rounded-full bg-gris px-2.5 py-0.5 text-xs">
                               {p.nombre}{' '}
-                              <span className="text-grafito/60">· {MARCA[p.tipoMarca]}</span>
+                              <span className="text-grafito/70">· {MARCA[p.tipoMarca]}</span>
                             </li>
                           ))}
                         </ul>

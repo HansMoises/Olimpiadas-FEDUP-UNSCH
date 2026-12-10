@@ -16,7 +16,7 @@
   --color-oro: #d4af37;
   --color-plata: #a8a9ad;
   --color-bronce: #cd7f32;
-  --color-exito: #1e8e3e;
+  --color-exito: #188038; /* WCAG AA: 5,0:1 con texto blanco (antes #1e8e3e, 4,2:1) */
   --color-envivo: #d93025;
   --color-alerta: #f29900;
 

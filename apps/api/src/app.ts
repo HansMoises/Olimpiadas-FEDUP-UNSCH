@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { secureHeaders } from 'hono/secure-headers';
 import { SaludSchema, type Salud } from '@unsch/contracts';
 import { reposD1 } from './adaptadores/d1';
 import { almacenR2 } from './adaptadores/r2';
@@ -36,6 +37,17 @@ export const dependenciasPorDefecto: Dependencias = {
 
 export function crearApp(deps: Dependencias = dependenciasPorDefecto) {
   const app = new Hono<Contexto>().basePath('/api/v1');
+
+  // RNF-006: la API solo devuelve JSON; nada se ejecuta ni se incrusta desde sus respuestas.
+  app.use(
+    '*',
+    secureHeaders({
+      contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+      strictTransportSecurity: 'max-age=31536000',
+      referrerPolicy: 'strict-origin-when-cross-origin',
+      xFrameOptions: 'DENY',
+    }),
+  );
 
   app.get('/health', (c) => {
     const entorno = (c.env?.APP_ENV ?? 'local') as Salud['entorno'];

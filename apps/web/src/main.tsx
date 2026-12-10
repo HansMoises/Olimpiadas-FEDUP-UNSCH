@@ -1,7 +1,11 @@
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router';
+import { z } from 'zod';
 import './index.css';
+
+// CSP sin 'unsafe-eval' (Sprint 12): Zod no intenta compilar validadores con Function().
+z.config({ jitless: true });
 import { LayoutPublico } from './layouts/LayoutPublico';
 import { Inicio } from './pages/Inicio';
 import { EnConstruccion } from './pages/EnConstruccion';

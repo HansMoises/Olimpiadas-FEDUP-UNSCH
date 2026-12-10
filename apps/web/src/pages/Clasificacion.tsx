@@ -86,7 +86,7 @@ export function Clasificacion() {
                 <Timer className="size-5 text-guindo" aria-hidden="true" /> Mejores marcas de la
                 edición
               </h2>
-              <p className="text-xs text-grafito/60">
+              <p className="text-xs text-grafito/70">
                 Marcas por validar: los récords históricos se cargarán cuando FEDUP entregue el
                 archivo de ediciones anteriores.
               </p>
@@ -109,9 +109,9 @@ export function Clasificacion() {
                         </p>
                         <p className="text-sm font-medium">
                           {nombre.get(m.escuelaId)}{' '}
-                          <span className="text-xs text-grafito/60">({m.etiqueta})</span>
+                          <span className="text-xs text-grafito/70">({m.etiqueta})</span>
                         </p>
-                        <p className="mt-1 text-xs text-grafito/60">
+                        <p className="mt-1 text-xs text-grafito/70">
                           Por validar
                           {m.precision &&
                             ` · Cronometraje ${m.precision === 'MANUAL' ? 'manual' : 'electrónico'}`}
