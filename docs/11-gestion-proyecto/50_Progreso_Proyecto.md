@@ -251,5 +251,5 @@ Autorizado por el solicitante: (a) dominio propio de R2 para datos públicos + U
 - [x] Hallazgo: la zona compartida `mesa-maestra.site` inyecta scripts de Cloudflare (detección de bots y beacon de Web Analytics). La CSP los bloquea sin efecto en el sitio; no se modificó la configuración de la zona (es de Mesa Maestra). La verificación de entorno los tolera solo cuando la inyección está presente.
 - [ ] **Regla de caché** para `datos-juegos.mesa-maestra.site` (sin ella R2 responde `DYNAMIC`: el JSON no se cachea por defecto). El CLI `cf` no gestiona rulesets de zona: se crea desde el panel de Cloudflare.
 - [x] **Respaldos automáticos:** cron diario en producción, buckets privados `unsch-fedup-respaldos-{prod,staging}`, 30 días, «Respaldar ahora» (ADMIN) y tarjeta en Operación. Restauración desde R2 verificada en local: 29/29 tablas (doc 36).
-- [ ] **k6** en staging.
+- [x] **k6** en staging (k6 2.4.0): 1800 solicitudes, 0 % de errores, p95 ≤ 212 ms en todos los tipos (umbrales cumplidos).
 - Pruebas: 158 unitarias/integración, 31 E2E (1 omitida), humo staging 11/11 y producción 12/12.

@@ -69,9 +69,9 @@ Hasta completarlas, ninguna capacidad de usuarios se declara comprobada.
 | # | Verificación | Resultado | Evidencia |
 |---|---|---|---|
 | 1 | Las solicitudes a Static Assets no suman a la cuota de Workers | **Aprobada** | 200 solicitudes a `/`, `/medallero`, logo y JS generaron **0** invocaciones; Workers Observability registró solo rutas `/api/*` (26) |
-| 2 | Cache Rule sobre el dominio R2 cachea JSON y respeta `Cache-Control` | **Pendiente** | Requiere un dominio personalizado para el bucket (registro DNS en `mesa-maestra.site`): necesita autorización de DNS |
+| 2 | Cache Rule sobre el dominio R2 cachea JSON y respeta `Cache-Control` | **En curso (Sprint 14)** | Dominio `datos-juegos.mesa-maestra.site` conectado y en uso por producción; falta crear la regla de caché en el panel (hoy responde `DYNAMIC`) |
 | 3 | Latencia real de despliegue de la opción A | **Medida: ~22 s** | 21 s de `wrangler deploy` + 0,7 s hasta ser visible en el borde. Suficiente como respaldo; para resultados en vivo se mantiene R2 (escritura en segundos) |
-| 4 | Prueba k6 a pequeña escala en staging | **Pendiente** | Requiere instalar k6 (autorización de instalación global) |
+| 4 | Prueba k6 a pequeña escala en staging | **Aprobada (2026-12-10)** | k6 2.4.0, 10 usuarios virtuales, 600 iteraciones, 1800 solicitudes: 0 % de errores, 1800/1800 comprobaciones; p95 portada 137 ms, manifiesto 212 ms, datos 211 ms (umbrales 800/800/1500 ms) |
 
 Hallazgo adicional: Static Assets sirve por defecto `Cache-Control: max-age=0, must-revalidate`. Se añadió `apps/web/public/_headers`: `/assets/*` queda inmutable por 1 año y `/logos/*` con 1 día (verificado en staging).
 
