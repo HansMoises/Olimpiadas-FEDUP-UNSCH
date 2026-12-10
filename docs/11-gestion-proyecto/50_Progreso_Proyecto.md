@@ -176,3 +176,4 @@ Spec: `specs/pwa/`. T1–T7 completas.
   - Nota de método: Edge en modo headless no respeta ventanas menores de ~500 px. Las pruebas en celular se hacen dentro de un `iframe` del ancho real. Las E2E con Playwright (Sprint 12) automatizarán esta auditoría.
 - 2026-12-09 — Monitoreo: `CF_ACCOUNT_ID` agregado a las variables de staging. La sesión `cf` **no tiene permiso para crear tokens** (403 en `/accounts/{id}/tokens/permission_groups`), así que el token de analíticas de solo lectura lo crea el solicitante en el dashboard y lo carga como secreto `CF_ANALYTICS_TOKEN`.
 
+- 2026-12-09 — El solicitante creó el token de cuenta de solo lectura (Account Analytics: Read) y lo cargó como secreto `CF_ANALYTICS_TOKEN` en staging (`wrangler secret list` lo confirma). El valor nunca pasó por el repositorio ni por la conversación.
