@@ -64,7 +64,7 @@ export function Medallero() {
               </div>
             )}
 
-            <div className="grid gap-6 lg:grid-cols-5">
+            <div className="grid gap-6 [&>*]:min-w-0 lg:grid-cols-5">
               <section className="overflow-hidden rounded-lg border border-borde bg-white shadow-sm lg:col-span-3">
                 <TablaMedallero filas={datos.medallero} nombre={nombre} />
               </section>

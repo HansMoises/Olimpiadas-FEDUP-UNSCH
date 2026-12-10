@@ -168,4 +168,11 @@ Spec: `specs/pwa/`. T1–T7 completas.
 - Monitoreo (RF-035): `GET /admin/operacion` y página «Operación» con la última publicación, la actividad del día de Lima y los semáforos de cuota (50/75/90 % de 100 000 solicitudes, 5 M filas leídas y 100 k filas escritas por día). El consumo de la cuenta se lee de la GraphQL Analytics API (campos verificados en la documentación) solo si existe el secreto `CF_ANALYTICS_TOKEN` (solo lectura). Sin él se muestra el procedimiento manual.
 - Corrección detectada por las pruebas: el nivel de cuota se calcula con el porcentaje exacto (49,999 % ya no cuenta como 50 %).
 - Verificado: 143 pruebas, typecheck, lint y build.
+- 2026-12-09 — **Auditoría responsive** (pedido del solicitante: la plataforma debe ser responsive). Se midió el desborde horizontal de 17 vistas, públicas y del panel, incluidos los estados interactivos (competencia elegida y pestañas), a 360, 390, 768 y 1024 px: 68 combinaciones. Correcciones:
+  - **Panel sin menú en celular y tablet** (< 1024 px): nuevo botón ☰ con panel deslizable (accesible, se cierra con Esc y al navegar).
+  - Pestañas de «Resultados» a todo el ancho y tarjetas de finalizados que parten los nombres largos. De paso, el trofeo considera el desempate.
+  - Actividad reciente del panel que se ajusta; tablas de posiciones y medallero con desplazamiento propio; `min-w-0` en los hijos de grillas con tablas.
+  - Resultado final: **68/68 sin desborde**, con revisión visual a 390 px (menú, fixture del panel y resultados).
+  - Nota de método: Edge en modo headless no respeta ventanas menores de ~500 px. Las pruebas en celular se hacen dentro de un `iframe` del ancho real. Las E2E con Playwright (Sprint 12) automatizarán esta auditoría.
+- 2026-12-09 — Monitoreo: `CF_ACCOUNT_ID` agregado a las variables de staging. La sesión `cf` **no tiene permiso para crear tokens** (403 en `/accounts/{id}/tokens/permission_groups`), así que el token de analíticas de solo lectura lo crea el solicitante en el dashboard y lo carga como secreto `CF_ANALYTICS_TOKEN`.
 

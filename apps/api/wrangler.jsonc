@@ -32,6 +32,8 @@
         "APP_ENV": "staging",
         "ACCESS_TEAM_DOMAIN": "unsch-fedup.cloudflareaccess.com",
         "ACCESS_AUD": "b9665480fcac8cb3bdacd21097b2d40ecb49dfbb3305a02ec5ea2813d7dcb7fe",
+        // Monitoreo (RF-035): el token de analíticas va como secreto CF_ANALYTICS_TOKEN (wrangler secret put).
+        "CF_ACCOUNT_ID": "26c551db9b95b4571035e212899f33da",
       },
       // La web se sirve como Static Assets: esas solicitudes no invocan el Worker (doc 30, verificación 1).
       "assets": {

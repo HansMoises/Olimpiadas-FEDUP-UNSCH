@@ -202,7 +202,7 @@ export function ClasificacionAdmin() {
         v={v}
         alGuardar={() => setVer((x) => x + 1)}
       />
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 [&>*]:min-w-0 lg:grid-cols-2">
         <section className="rounded-lg border border-borde bg-white p-5 shadow-sm">
           <h2 className="mb-3 font-titular text-xl font-bold uppercase">
             Vista previa · clasificación general

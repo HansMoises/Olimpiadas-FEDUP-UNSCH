@@ -115,9 +115,9 @@ export function Panel() {
             {p.actividadReciente.map((a) => (
               <li
                 key={`${a.instante}-${a.entidadId}`}
-                className="flex items-start justify-between gap-3 px-5 py-3 text-sm"
+                className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 px-4 py-3 text-sm sm:px-5"
               >
-                <span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">
                   <strong className="font-semibold">{a.usuario}</strong> ·{' '}
                   {ACCIONES[a.accion] ?? a.accion}{' '}
                   <span className="text-grafito/70">({a.entidad})</span>

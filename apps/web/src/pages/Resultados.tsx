@@ -62,7 +62,7 @@ export function Resultados() {
           <div
             role="tablist"
             aria-label="Tipo de competencia"
-            className="mb-6 inline-flex rounded-lg bg-white p-1 ring-1 ring-borde"
+            className="mb-6 flex w-full rounded-lg bg-white p-1 ring-1 ring-borde sm:inline-flex sm:w-auto"
           >
             {(['colectivos', 'llaves', 'individuales'] as const).map((v) => (
               <button
@@ -70,7 +70,7 @@ export function Resultados() {
                 role="tab"
                 aria-selected={vista === v}
                 onClick={() => setVista(v)}
-                className={`min-h-11 rounded-md px-5 text-sm font-bold uppercase tracking-wide ${vista === v ? 'bg-grafito text-white' : 'text-grafito/75'}`}
+                className={`min-h-11 flex-1 rounded-md px-2 text-xs font-bold uppercase tracking-wide sm:flex-none sm:px-5 sm:text-sm ${vista === v ? 'bg-grafito text-white' : 'text-grafito/75'}`}
               >
                 {v === 'colectivos' ? 'Colectivos' : v === 'llaves' ? 'Llaves' : 'Individuales'}
               </button>
@@ -104,14 +104,14 @@ export function Resultados() {
               ))}
             </div>
 
-            <div className="grid gap-6 lg:grid-cols-5">
+            <div className="grid gap-6 [&>*]:min-w-0 lg:grid-cols-5">
               <section className="space-y-5 lg:col-span-3">
                 {tablas.map((t) => (
                   <article
                     key={t.grupo}
                     className="overflow-hidden rounded-lg border border-borde bg-white shadow-sm"
                   >
-                    <div className="flex items-center justify-between border-b border-borde px-4 py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-borde px-4 py-3">
                       <h2 className="font-titular text-xl font-bold uppercase">{t.grupo}</h2>
                       {t.reglaEstado === 'PROPUESTA' && (
                         <span className="inline-flex items-center gap-1 text-xs font-semibold text-dorado-texto">
@@ -120,43 +120,45 @@ export function Resultados() {
                         </span>
                       )}
                     </div>
-                    <table className="w-full text-sm">
-                      <thead className="bg-grafito text-[11px] uppercase text-white">
-                        <tr>
-                          <th className="px-3 py-2 text-left">#</th>
-                          <th className="px-3 py-2 text-left">Escuela</th>
-                          {['PJ', 'G', 'E', 'P', 'AF', 'EC', 'DIF', 'PTS'].map((h) => (
-                            <th key={h} className="px-1.5 py-2 text-center">
-                              {h}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody className="tabular-nums">
-                        {t.filas.map((f, i) => (
-                          <tr key={f.escuelaId} className={i % 2 ? 'bg-gris' : ''}>
-                            <td className="px-3 py-2 font-bold text-guindo">{f.posicion}</td>
-                            <td className="px-3 py-2 font-medium">{nombre.get(f.escuelaId)}</td>
-                            {[
-                              f.pj,
-                              f.g,
-                              f.e,
-                              f.p,
-                              f.aFavor,
-                              f.enContra,
-                              f.diferencia > 0 ? `+${f.diferencia}` : f.diferencia,
-                            ].map((v, k) => (
-                              <td key={k} className="px-1.5 py-2 text-center">
-                                {v}
-                              </td>
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[30rem] text-sm">
+                        <thead className="bg-grafito text-[11px] uppercase text-white">
+                          <tr>
+                            <th className="px-3 py-2 text-left">#</th>
+                            <th className="px-3 py-2 text-left">Escuela</th>
+                            {['PJ', 'G', 'E', 'P', 'AF', 'EC', 'DIF', 'PTS'].map((h) => (
+                              <th key={h} className="px-1.5 py-2 text-center">
+                                {h}
+                              </th>
                             ))}
-                            <td className="px-1.5 py-2 text-center font-bold text-guindo">
-                              {f.puntos}
-                            </td>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody className="tabular-nums">
+                          {t.filas.map((f, i) => (
+                            <tr key={f.escuelaId} className={i % 2 ? 'bg-gris' : ''}>
+                              <td className="px-3 py-2 font-bold text-guindo">{f.posicion}</td>
+                              <td className="px-3 py-2 font-medium">{nombre.get(f.escuelaId)}</td>
+                              {[
+                                f.pj,
+                                f.g,
+                                f.e,
+                                f.p,
+                                f.aFavor,
+                                f.enContra,
+                                f.diferencia > 0 ? `+${f.diferencia}` : f.diferencia,
+                              ].map((v, k) => (
+                                <td key={k} className="px-1.5 py-2 text-center">
+                                  {v}
+                                </td>
+                              ))}
+                              <td className="px-1.5 py-2 text-center font-bold text-guindo">
+                                {f.puntos}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </article>
                 ))}
               </section>
@@ -170,13 +172,15 @@ export function Resultados() {
                 )}
                 {finalizados.map((e) => {
                   const m = e.marcador!;
-                  const gana = m.local > m.visitante ? 'L' : m.local < m.visitante ? 'V' : '';
+                  const dif =
+                    m.local - m.visitante || (m.desempate ? m.desempate[0] - m.desempate[1] : 0);
+                  const gana = dif > 0 ? 'L' : dif < 0 ? 'V' : '';
                   return (
                     <article
                       key={e.id}
                       className="rounded-lg border border-borde border-l-4 border-l-exito bg-white p-4 shadow-sm"
                     >
-                      <div className="mb-2 flex items-center justify-between text-xs">
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-xs">
                         <span className="font-semibold text-grafito/70">
                           {e.grupo} · {e.inicio && `${fechaLima(e.inicio)} ${horaLima(e.inicio)}`}
                         </span>
@@ -184,8 +188,8 @@ export function Resultados() {
                           <CheckCircle2 className="size-3.5" aria-hidden="true" /> Finalizado
                         </span>
                       </div>
-                      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-sm">
-                        <span className="flex items-center gap-1 font-semibold">
+                      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 text-sm">
+                        <span className="flex min-w-0 items-center gap-1 break-words font-semibold [overflow-wrap:anywhere]">
                           {gana === 'L' && (
                             <Trophy className="size-4 text-dorado" aria-label="Ganador" />
                           )}
@@ -194,7 +198,7 @@ export function Resultados() {
                         <span className="font-titular text-2xl font-extrabold tabular-nums">
                           {m.local} – {m.visitante}
                         </span>
-                        <span className="flex items-center justify-end gap-1 text-right font-semibold">
+                        <span className="flex min-w-0 items-center justify-end gap-1 break-words text-right font-semibold [overflow-wrap:anywhere]">
                           {nombre.get(e.visitanteId)}
                           {gana === 'V' && (
                             <Trophy className="size-4 text-dorado" aria-label="Ganador" />
