@@ -116,6 +116,9 @@ export function reposEnMemoria(
       },
     },
     auditoria: {
+      async registrar(e) {
+        aplicar(e);
+      },
       async recientes(limite) {
         return auditoria.slice(-limite).reverse();
       },

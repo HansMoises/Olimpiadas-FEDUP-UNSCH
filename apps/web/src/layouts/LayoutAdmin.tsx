@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router';
 import {
   CalendarDays,
   ClipboardCheck,
+  FileText,
   LayoutDashboard,
   Library,
   Medal,
@@ -27,6 +28,7 @@ const MENU = [
   { ruta: '/admin/individuales', etiqueta: 'Individuales', icono: Timer },
   { ruta: '/admin/validacion', etiqueta: 'Validación', icono: ClipboardCheck },
   { ruta: '/admin/clasificacion', etiqueta: 'Clasificación', icono: Medal },
+  { ruta: '/admin/reportes', etiqueta: 'Reportes', icono: FileText },
   { ruta: '/admin/auditoria', etiqueta: 'Auditoría', icono: ScrollText },
 ] as const;
 

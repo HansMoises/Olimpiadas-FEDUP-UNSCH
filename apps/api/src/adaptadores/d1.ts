@@ -11,7 +11,7 @@ import {
   schema,
   usuario,
 } from '@unsch/database';
-import { insertsEscritura } from './d1Comun';
+import { insertsEscritura, lote } from './d1Comun';
 import { catalogoD1 } from './d1Catalogo';
 import { programacionD1 } from './d1Programacion';
 import { resultadosD1 } from './d1Resultados';
@@ -119,6 +119,7 @@ export function reposD1(d1: D1Database): Repos {
     auditoria: {
       recientes: (limite) => consultaAuditoria(null, limite),
       pagina: (antesDe, limite) => consultaAuditoria(antesDe, limite),
+      registrar: (e) => lote(db, [...insertsEscritura(db, e)]),
     },
     idempotencia: {
       async buscar(usuarioId, clave, ahora) {

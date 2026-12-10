@@ -16,6 +16,7 @@ import { rutasResultados } from './rutasResultados';
 import { rutasIndividuales } from './rutasIndividuales';
 import { rutasLlaves } from './rutasLlaves';
 import { rutasClasificacion } from './rutasClasificacion';
+import { rutasReportes } from './rutasReportes';
 import { exigir, identidad, idempotente } from './middlewares';
 import type { Contexto, Dependencias } from './tipos';
 
@@ -162,6 +163,7 @@ export function rutasAdmin(deps: Dependencias) {
   app.route('/', rutasIndividuales(deps));
   app.route('/', rutasLlaves(deps));
   app.route('/', rutasClasificacion(deps));
+  app.route('/', rutasReportes(deps));
 
   return app;
 }

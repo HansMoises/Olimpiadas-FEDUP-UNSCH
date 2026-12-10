@@ -98,6 +98,8 @@ export interface IdentidadRepo {
 export interface AuditoriaRepo {
   recientes(limite: number): Promise<RegistroAuditoria[]>;
   pagina(antesDe: number | null, limite: number): Promise<RegistroAuditoria[]>;
+  /** Evento suelto (p. ej. emisión de un reporte) con su respuesta idempotente. */
+  registrar(escritura: Escritura): Promise<void>;
 }
 
 export interface IdempotenciaRepo {

@@ -150,3 +150,13 @@ Spec: `specs/clasificacion/`. T1–T9 completas.
 - Rendimiento: el panel se carga en un fragmento aparte (`AppAdmin`, 17 kB gzip) y el sitio público no lo descarga.
 - Verificado: 128 pruebas, typecheck, lint, build y flujo real contra D1 local.
 
+## Sprint 9 — Reportes institucionales Word y PDF (iniciado 2026-12-09, aprobado)
+Spec: `specs/reportes/`. T1–T8 completas.
+- Catálogo completo de los **26 reportes** del encargo (§43), generados en el navegador (ADR-006) con `docx` 9.16.2, `jspdf` 4.2.1 y `jspdf-autotable` 5.0.9 (MIT, sin vulnerabilidades), cargados de forma diferida.
+- Modelo neutro (títulos, párrafos, avisos, tablas, barras y firmas) → renderizadores Word (A4 editable) y PDF (A4) con encabezado institucional (escudo UNSCH, FEDUP, universidad, Vicerrectorado Académico, Dirección de Bienestar Universitario y evento), metadatos (edición, fecha de Lima, versión de datos, responsable, código y filtros) y pie con «Página X de Y».
+- Oficial / informativo diferenciados; los oficiales llevan espacios de firma rotulados «Espacio para firma». Los datos demostrativos se marcan en cada página. Los reportes sin datos lo dicen. La clasificación general sin regla aprobada muestra el aviso y no tiene puntajes.
+- `POST /admin/reportes/emisiones` (`reporte.generar`): código `REP-AAAAMMDD-xxxxxx` y auditoría `REPORTE_EMITIDO`. El informe de incidencias usa la auditoría (`auditoria.ver`).
+- Panel «Reportes»: filtros por fecha, escuela, competencia y sede; tarjetas con Word y PDF.
+- Verificado: 137 pruebas (los 26 reportes en ambos formatos; los `.docx` validados como A4 con encabezado y logos), revisión visual de los PDF, typecheck, lint y build.
+- Pendiente: logos oficiales vectoriales (PV-07/08); se usan los PNG actuales.
+
