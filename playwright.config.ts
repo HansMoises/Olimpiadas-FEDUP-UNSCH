@@ -20,29 +20,32 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  webServer: [
-    {
-      command: 'node pruebas/e2e/levantar-api.mjs',
-      url: 'http://127.0.0.1:8788/api/v1/health',
-      timeout: 240_000,
-      reuseExistingServer: false,
-    },
-    {
-      command: 'npx vite --port 5174 --strictPort --host 127.0.0.1',
-      cwd: 'apps/web',
-      env: { API_DESTINO: 'http://127.0.0.1:8788' },
-      url: 'http://127.0.0.1:5174',
-      timeout: 120_000,
-      reuseExistingServer: false,
-    },
-    {
-      // Build de producción (sin atajos de desarrollo) para probar la CSP real de _headers (05-csp).
-      command: 'npm run build && npx vite preview --port 5175 --strictPort --host 127.0.0.1',
-      cwd: 'apps/web',
-      env: { API_DESTINO: 'http://127.0.0.1:8788' },
-      url: 'http://127.0.0.1:5175',
-      timeout: 180_000,
-      reuseExistingServer: false,
-    },
-  ],
+  // Con STAGING_URL (06-staging) no se levantan servidores locales.
+  webServer: process.env['STAGING_URL']
+    ? []
+    : [
+        {
+          command: 'node pruebas/e2e/levantar-api.mjs',
+          url: 'http://127.0.0.1:8788/api/v1/health',
+          timeout: 240_000,
+          reuseExistingServer: false,
+        },
+        {
+          command: 'npx vite --port 5174 --strictPort --host 127.0.0.1',
+          cwd: 'apps/web',
+          env: { API_DESTINO: 'http://127.0.0.1:8788' },
+          url: 'http://127.0.0.1:5174',
+          timeout: 120_000,
+          reuseExistingServer: false,
+        },
+        {
+          // Build de producción (sin atajos de desarrollo) para probar la CSP real de _headers (05-csp).
+          command: 'npm run build && npx vite preview --port 5175 --strictPort --host 127.0.0.1',
+          cwd: 'apps/web',
+          env: { API_DESTINO: 'http://127.0.0.1:8788' },
+          url: 'http://127.0.0.1:5175',
+          timeout: 180_000,
+          reuseExistingServer: false,
+        },
+      ],
 });
