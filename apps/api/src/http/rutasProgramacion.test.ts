@@ -239,3 +239,26 @@ describe('Publicación (CA5) y lectura pública', () => {
     expect((await pedir('GET', '/publico/ed-2027/datos.v9.json')).status).toBe(404);
   });
 });
+
+describe('Sedes (Sprint 13, PV-06)', () => {
+  it('la organización crea una sede y el nombre es único', async () => {
+    const { pedir } = montar();
+    const r = await pedir('POST', '/admin/sedes', {
+      nombre: 'Coliseo Universitario',
+      direccion: null,
+      motivo: 'Sede oficial',
+    });
+    expect(r.status).toBe(201);
+    expect(
+      (
+        await pedir('POST', '/admin/sedes', {
+          nombre: 'Coliseo Universitario',
+          direccion: null,
+          motivo: 'Repetida',
+        })
+      ).status,
+    ).toBe(409);
+    const lista = (await (await pedir('GET', '/admin/sedes')).json()) as { nombre: string }[];
+    expect(lista.map((s) => s.nombre)).toContain('Coliseo Universitario');
+  });
+});

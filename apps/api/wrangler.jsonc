@@ -51,5 +51,33 @@
       ],
       "r2_buckets": [{ "binding": "INSTANTANEAS", "bucket_name": "unsch-fedup-snapshots-staging" }],
     },
+    // Producción en juegos.mesa-maestra.site (autorizado 2026-12-10). El dominio propio crea UN registro nuevo
+    // en la zona (no modifica los existentes). Sin workers.dev: una sola dirección pública. Sin datos demo (RN-026).
+    "production": {
+      "name": "unsch-fedup-api-prod",
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "juegos.mesa-maestra.site", "custom_domain": true }],
+      "vars": {
+        "APP_ENV": "production",
+        "ACCESS_TEAM_DOMAIN": "unsch-fedup.cloudflareaccess.com",
+        "ACCESS_AUD": "d3d6364efbe2879a84a9c311f96eed525a6fd8c4c397cce433171a98da027f4e",
+        "CF_ACCOUNT_ID": "26c551db9b95b4571035e212899f33da",
+      },
+      "assets": {
+        "directory": "../web/dist",
+        "not_found_handling": "single-page-application",
+        "run_worker_first": ["/api/*"],
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "unsch-fedup-prod",
+          "database_id": "bdbf6fd9-70e0-46ff-a2c9-a65970ee1c46",
+          "migrations_dir": "../../packages/database/migrations",
+        },
+      ],
+      "r2_buckets": [{ "binding": "INSTANTANEAS", "bucket_name": "unsch-fedup-snapshots-prod" }],
+    },
   },
 }

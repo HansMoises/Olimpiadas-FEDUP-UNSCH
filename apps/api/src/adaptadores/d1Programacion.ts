@@ -18,7 +18,11 @@ import {
   sede,
   sorteo,
 } from '@unsch/database';
-import type { EncuentroGuardado, ProgramacionRepo } from '../aplicacion/puertos';
+import {
+  ErrorConflicto,
+  type EncuentroGuardado,
+  type ProgramacionRepo,
+} from '../aplicacion/puertos';
 import { insertsEscritura, lote, type Db } from './d1Comun';
 
 const local = alias(escuela, 'local');
@@ -49,6 +53,15 @@ export function programacionD1(db: Db): ProgramacionRepo {
   return {
     async sedes() {
       return db.select({ id: sede.id, nombre: sede.nombre }).from(sede).orderBy(asc(sede.nombre));
+    },
+    async crearSede(s, e) {
+      const existe = await db
+        .select({ id: sede.id })
+        .from(sede)
+        .where(eq(sede.nombre, s.nombre))
+        .get();
+      if (existe) throw new ErrorConflicto('sede');
+      await lote(db, [db.insert(sede).values({ ...s, esDemo: false }), ...insertsEscritura(db, e)]);
     },
     async competencia(id) {
       const f = await db

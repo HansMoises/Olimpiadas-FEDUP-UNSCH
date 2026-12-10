@@ -17,6 +17,7 @@ import {
   limaAUtc,
 } from '@unsch/domain';
 import { z } from 'zod';
+import { ErrorConflicto } from '../aplicacion/puertos';
 import { crearEscritura, leerCuerpo } from './escritura';
 import { ErrorPublicacion, publicarInstantanea } from './publicar';
 import { exigir, idempotente } from './middlewares';
@@ -36,6 +37,48 @@ export function rutasProgramacion(deps: Dependencias) {
   app.get('/sedes', exigir('panel.ver'), async (c) =>
     c.json(SedeSchema.array().parse(await c.var.repos.programacion.sedes())),
   );
+
+  /** Alta de sede oficial (PV-06). En producción no hay sedes de ejemplo. */
+  app.post('/sedes', exigir('programacion.gestionar'), idempotente(deps), async (c) => {
+    const datos = await leerCuerpo(
+      c,
+      z.object({
+        nombre: z.string().trim().min(3).max(80),
+        direccion: z.string().trim().max(160).nullable().default(null),
+        motivo: z.string().trim().min(3).max(500),
+      }),
+    );
+    if (!datos) return c.json({ error: 'datos_invalidos' }, 400);
+    const sedeNueva = { id: deps.generarId(), nombre: datos.nombre, direccion: datos.direccion };
+    const cuerpo = SedeSchema.parse({ id: sedeNueva.id, nombre: sedeNueva.nombre });
+    try {
+      await c.var.repos.programacion.crearSede(
+        sedeNueva,
+        crearEscritura(
+          deps,
+          c,
+          {
+            accion: 'SEDE_CREADA',
+            entidad: 'sede',
+            entidadId: sedeNueva.id,
+            antes: null,
+            despues: sedeNueva,
+            motivo: datos.motivo,
+          },
+          201,
+          cuerpo,
+        ),
+      );
+    } catch (e) {
+      if (e instanceof ErrorConflicto)
+        return c.json(
+          { error: 'sede_duplicada', mensaje: 'Ya existe una sede con ese nombre.' },
+          409,
+        );
+      throw e;
+    }
+    return c.json(cuerpo, 201);
+  });
 
   app.get('/competencias/:id/participantes', exigir('panel.ver'), async (c) => {
     const id = c.req.param('id');

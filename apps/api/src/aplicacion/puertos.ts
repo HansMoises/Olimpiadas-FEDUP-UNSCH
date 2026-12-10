@@ -232,6 +232,11 @@ export interface SorteoAGuardar {
 
 export interface ProgramacionRepo {
   sedes(): Promise<{ id: string; nombre: string }[]>;
+  /** Sede oficial (PV-06), creada desde el panel. ErrorConflicto si el nombre ya existe. */
+  crearSede(
+    s: { id: string; nombre: string; direccion: string | null },
+    escritura: Escritura,
+  ): Promise<void>;
   competencia(id: string): Promise<InfoCompetencia | null>;
   escuelasActivas(ids: string[]): Promise<string[]>;
   participantes(competenciaId: string): Promise<{ sorteada: boolean; escuelaIds: string[] }>;

@@ -68,6 +68,11 @@ export function programacionEnMemoria(
     async sedes() {
       return s.sedes;
     },
+    async crearSede(x, e) {
+      if (s.sedes.some((y) => y.nombre === x.nombre)) throw new ErrorConflicto('sede');
+      s.sedes.push({ id: x.id, nombre: x.nombre });
+      registrar(e);
+    },
     async competencia(id) {
       const c = comp(id);
       return c ? { ...c, edicionEstado: s.edicionEstado } : null;

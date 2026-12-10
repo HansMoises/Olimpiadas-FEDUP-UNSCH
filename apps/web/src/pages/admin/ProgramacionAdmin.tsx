@@ -381,15 +381,89 @@ function CompetenciaFixture({
   );
 }
 
+/** Sedes oficiales (PV-06): en producción no hay sedes de ejemplo y se registran aquí. */
+function Sedes({
+  sedes,
+  alCrear,
+}: {
+  sedes: { id: string; nombre: string }[];
+  alCrear: () => void;
+}) {
+  const [nombre, setNombre] = useState('');
+  const [direccion, setDireccion] = useState('');
+  const m = useMutacion();
+  const crear = async () => {
+    const r = await m.ejecutar((k) =>
+      enviar(
+        'POST',
+        '/admin/sedes',
+        { nombre, direccion: direccion.trim() || null, motivo: 'Sede oficial' },
+        z.unknown(),
+        k,
+      ),
+    );
+    if (r) {
+      setNombre('');
+      setDireccion('');
+      alCrear();
+    }
+  };
+  return (
+    <details
+      className="rounded-lg border border-borde bg-white p-4 shadow-sm"
+      open={sedes.length === 0}
+    >
+      <summary className="cursor-pointer font-titular text-lg font-bold uppercase">
+        Sedes ({sedes.length})
+      </summary>
+      <ul className="mt-3 flex flex-wrap gap-2 text-sm">
+        {sedes.length === 0 && (
+          <li className="text-grafito/70">
+            Aún no hay sedes: registra las sedes confirmadas para poder programar.
+          </li>
+        )}
+        {sedes.map((s) => (
+          <li key={s.id} className="rounded-full bg-gris px-3 py-1">
+            {s.nombre}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <Campo etiqueta="Nombre de la sede">
+          <input
+            className={claseCampo}
+            value={nombre}
+            onChange={(e) => setNombre(e.target.value)}
+            placeholder="Ej.: Coliseo de la Ciudad Universitaria"
+          />
+        </Campo>
+        <Campo etiqueta="Dirección (opcional)">
+          <input
+            className={claseCampo}
+            value={direccion}
+            onChange={(e) => setDireccion(e.target.value)}
+          />
+        </Campo>
+        <Boton ocupado={m.ocupado} disabled={nombre.trim().length < 3} onClick={crear}>
+          Agregar sede
+        </Boton>
+      </div>
+      <MensajeError texto={m.error} />
+    </details>
+  );
+}
+
 export function ProgramacionAdmin() {
   const catalogo = useApi(`/admin/catalogo/${EDICION}`, CatalogoSchema);
-  const sedes = useApi('/admin/sedes', ListaSedes);
+  const [versionSedes, setVersionSedes] = useState(0);
+  const sedes = useApi('/admin/sedes', ListaSedes, versionSedes);
   const [competenciaId, setCompetenciaId] = useState('');
 
   if (catalogo.tipo === 'cargando') return <p className="text-sm text-grafito/70">Cargando…</p>;
   if (catalogo.tipo === 'error') return <SinAcceso error={catalogo.error} />;
   const colectivas = catalogo.datos.disciplinas
-    .filter((d) => d.tipo === 'COLECTIVA')
+    // Competencias por partidos: colectivas y frontón (mismo motor de grupos, fixture y llaves).
+    .filter((d) => d.tipo === 'COLECTIVA' || d.tipoEncuentro === 'PARTIDO')
     .flatMap((d) =>
       d.competencias.map((c) => ({ id: c.id, texto: `${d.nombre} · ${RAMA[c.rama]}` })),
     );
@@ -406,7 +480,9 @@ export function ProgramacionAdmin() {
 
       <Publicar />
 
-      <Campo etiqueta="Competencia colectiva">
+      <Sedes sedes={listaSedes} alCrear={() => setVersionSedes((x) => x + 1)} />
+
+      <Campo etiqueta="Competencia por partidos">
         <select
           className={`${claseCampo} max-w-md`}
           value={competenciaId}

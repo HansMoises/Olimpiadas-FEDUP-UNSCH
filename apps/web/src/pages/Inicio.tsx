@@ -3,29 +3,31 @@ import { Link } from 'react-router';
 import {
   Activity,
   ArrowRight,
-  Footprints,
-  Goal,
-  Hand,
-  Shield,
-  Swords,
-  Waves,
+  BarChart3,
   Bell,
   CalendarDays,
   CheckCircle2,
   ChevronRight,
   Clock,
   Dumbbell,
+  Footprints,
+  Goal,
+  Hand,
   Info,
   Medal,
   QrCode,
   School,
+  Shield,
   Star,
+  Swords,
   Timer,
   Trophy,
   Users,
+  Waves,
   type LucideIcon,
 } from 'lucide-react';
 import { EtiquetaDemo } from '../components/EtiquetaDemo';
+import { DEMOSTRATIVOS_PERMITIDOS } from '../entorno';
 import {
   AGENDA_DEMO,
   DISCIPLINAS,
@@ -731,17 +733,87 @@ function Calendario() {
 }
 
 /** Portada pública basada en «Pantalla 01 — Inicio» (referencia visual aprobada por el solicitante). */
+/** Producción (RN-026): en lugar de las secciones demostrativas, accesos a las páginas con datos publicados. */
+function SigueLosJuegos() {
+  const accesos = [
+    {
+      ruta: '/programacion',
+      titulo: 'Programación',
+      texto: 'Horarios y sedes de cada jornada, en hora de Lima.',
+      icono: CalendarDays,
+    },
+    {
+      ruta: '/resultados',
+      titulo: 'Resultados',
+      texto: 'Marcadores validados, tablas de grupo, llaves e individuales.',
+      icono: Trophy,
+    },
+    {
+      ruta: '/medallero',
+      titulo: 'Medallero',
+      texto: 'Oros, platas y bronces de cada escuela.',
+      icono: Medal,
+    },
+    {
+      ruta: '/clasificacion',
+      titulo: 'Clasificación',
+      texto: 'Puntaje general, mejores marcas y estadísticas.',
+      icono: BarChart3,
+    },
+  ];
+  return (
+    <section className="mx-auto max-w-7xl px-4 py-12 md:px-8">
+      <h2 className="font-titular text-3xl font-extrabold uppercase tracking-wide text-grafito">
+        Sigue los juegos
+      </h2>
+      <p className="mt-1 text-sm text-grafito/75">
+        Toda la información se publica cuando la organización valida cada resultado.
+      </p>
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {accesos.map(({ ruta, titulo, texto, icono: Icono }) => (
+          <Link
+            key={ruta}
+            to={ruta}
+            className="group rounded-lg border border-borde border-t-4 border-t-guindo bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+          >
+            <Icono className="size-7 text-guindo" aria-hidden="true" />
+            <p className="mt-3 font-titular text-xl font-bold uppercase">{titulo}</p>
+            <p className="mt-1 text-sm text-grafito/75">{texto}</p>
+            <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-guindo">
+              Ver{' '}
+              <ArrowRight
+                className="size-4 transition group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function Inicio() {
   return (
     <>
       <Hero />
       <Cifras />
-      <EnVivo />
-      <AgendaYResultados />
+      {DEMOSTRATIVOS_PERMITIDOS ? (
+        <>
+          <EnVivo />
+          <AgendaYResultados />
+        </>
+      ) : (
+        <SigueLosJuegos />
+      )}
       <Disciplinas />
       <Escuelas />
-      <Tablas />
-      <Noticias />
+      {DEMOSTRATIVOS_PERMITIDOS && (
+        <>
+          <Tablas />
+          <Noticias />
+        </>
+      )}
       <Calendario />
     </>
   );
