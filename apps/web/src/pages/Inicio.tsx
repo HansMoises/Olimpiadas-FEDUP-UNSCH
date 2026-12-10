@@ -140,7 +140,7 @@ function Hero() {
           alt=""
           fetchPriority="high"
           decoding="async"
-          className="col-span-12 row-span-2 size-full object-cover md:col-span-7"
+          className="col-span-12 row-span-2 size-full min-h-0 min-w-0 object-cover md:col-span-7"
         />
         <div
           className="col-span-5 row-span-1 hidden bg-cover bg-center md:block"
