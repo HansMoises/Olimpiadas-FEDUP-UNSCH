@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle2, Info, Trophy } from 'lucide-react';
 import { EtiquetaDemo } from '../components/EtiquetaDemo';
+import { BarraActualizacion } from '../components/BarraActualizacion';
 import { fechaLima, horaLima, useInstantanea } from '../api/instantanea';
 import { ResultadosIndividuales } from '../components/ResultadosIndividuales';
 import { LlavesPublicas } from '../components/LlavesPublicas';
@@ -56,6 +57,7 @@ export function Resultados() {
 
       <div className="mx-auto max-w-7xl px-4 py-8 md:px-8">
         {estado.tipo === 'cargando' && <p className="text-sm text-grafito/70">Cargando…</p>}
+        <BarraActualizacion estado={estado} />
         {datos && (
           <div
             role="tablist"

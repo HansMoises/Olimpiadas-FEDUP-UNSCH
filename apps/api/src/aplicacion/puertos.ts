@@ -115,6 +115,17 @@ export interface PanelRepo {
     ultimaPublicacion: { version: number; publicadoEn: string } | null;
     demostrativo: boolean;
   }>;
+  /** Actividad del día (rango UTC) y última publicación con su tamaño (RF-035). */
+  operacion(
+    desde: string,
+    hasta: string,
+  ): Promise<{
+    eventosAuditoria: number;
+    reportesEmitidos: number;
+    publicaciones: number;
+    pendientesValidacion: number;
+    ultima: { version: number; publicadoEn: string; bytes: number; encuentros: number } | null;
+  }>;
 }
 
 /** Violación de unicidad u otro conflicto de datos detectado por el adaptador (→ 409). */

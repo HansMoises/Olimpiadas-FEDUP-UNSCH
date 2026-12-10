@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { SaludSchema, type Salud } from '@unsch/contracts';
 import { reposD1 } from './adaptadores/d1';
 import { almacenR2 } from './adaptadores/r2';
+import { clienteAnaliticas } from './adaptadores/analiticas';
 import { verificadorAccess, verificadorDesarrollo } from './adaptadores/access';
 import { rutasAdmin } from './http/rutasAdmin';
 import { ErrorConflicto } from './aplicacion/puertos';
@@ -23,6 +24,14 @@ export const dependenciasPorDefecto: Dependencias = {
   },
   repos: (env) => reposD1(env.DB),
   almacen: (env) => (env.INSTANTANEAS ? almacenR2(env.INSTANTANEAS) : null),
+  analiticas: (env) => {
+    const vars = env as unknown as Record<string, unknown>;
+    const token = vars['CF_ANALYTICS_TOKEN'];
+    const cuenta = vars['CF_ACCOUNT_ID'];
+    return typeof token === 'string' && token && typeof cuenta === 'string' && cuenta
+      ? clienteAnaliticas(token, cuenta)
+      : null;
+  },
 };
 
 export function crearApp(deps: Dependencias = dependenciasPorDefecto) {

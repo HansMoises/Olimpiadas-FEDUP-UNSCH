@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import type { DatosPublicos } from '@unsch/contracts';
-import { CalendarClock, CheckCircle2, Clock, MapPin, RefreshCw, WifiOff } from 'lucide-react';
+import { CalendarClock, CheckCircle2, Clock, MapPin, RefreshCw } from 'lucide-react';
 import { EtiquetaDemo } from '../components/EtiquetaDemo';
+import { BarraActualizacion } from '../components/BarraActualizacion';
 import { claveDiaLima, fechaLima, horaLima, useInstantanea } from '../api/instantanea';
 
 type Encuentro = DatosPublicos['encuentros'][number];
@@ -37,11 +38,6 @@ const RAMA: Record<string, string> = {
   MIXTO: 'Mixto',
   POR_DEFINIR: '',
 };
-
-function hace(fecha: Date) {
-  const s = Math.max(0, Math.round((Date.now() - fecha.getTime()) / 1000));
-  return s < 60 ? `hace ${s} s` : `hace ${Math.round(s / 60)} min`;
-}
 
 function Filtro({
   etiqueta,
@@ -116,15 +112,6 @@ export function Programacion() {
       <section className="hero-diagonal relative overflow-hidden bg-gradient-to-br from-guindo-oscuro via-guindo to-guindo-claro pb-20 pt-10 text-white">
         <div className="mx-auto max-w-7xl px-4 md:px-8">
           <div className="flex flex-wrap items-center gap-2.5">
-            {estado.tipo === 'listo' && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-dorado-suave/40 bg-white/10 px-3 py-1 text-xs font-semibold">
-                <span
-                  className="size-2 animate-pulse rounded-full bg-dorado-suave"
-                  aria-hidden="true"
-                />
-                Versión {estado.datos.version} · verificado {hace(estado.verificadoEn)}
-              </span>
-            )}
             {datos?.demostrativo && <EtiquetaDemo claro />}
           </div>
           <h1 className="mt-3 font-titular text-5xl font-extrabold uppercase tracking-wide md:text-6xl">
@@ -138,15 +125,7 @@ export function Programacion() {
       </section>
 
       <div className="mx-auto max-w-7xl px-4 py-8 md:px-8">
-        {estado.tipo === 'listo' && estado.desactualizado && (
-          <p
-            role="status"
-            className="mb-4 flex items-center gap-2 rounded-lg bg-alerta/15 px-4 py-3 text-sm font-medium text-dorado-texto"
-          >
-            <WifiOff className="size-4" aria-hidden="true" /> Sin conexión: mostrando la última
-            información descargada.
-          </p>
-        )}
+        <BarraActualizacion estado={estado} />
 
         {estado.tipo === 'cargando' && (
           <p className="text-sm text-grafito/70">Cargando programación…</p>

@@ -4,6 +4,7 @@ import {
   CalendarDays,
   ClipboardCheck,
   FileText,
+  Gauge,
   LayoutDashboard,
   Library,
   Medal,
@@ -29,6 +30,7 @@ const MENU = [
   { ruta: '/admin/validacion', etiqueta: 'Validación', icono: ClipboardCheck },
   { ruta: '/admin/clasificacion', etiqueta: 'Clasificación', icono: Medal },
   { ruta: '/admin/reportes', etiqueta: 'Reportes', icono: FileText },
+  { ruta: '/admin/operacion', etiqueta: 'Operación', icono: Gauge },
   { ruta: '/admin/auditoria', etiqueta: 'Auditoría', icono: ScrollText },
 ] as const;
 

@@ -160,3 +160,12 @@ Spec: `specs/reportes/`. T1–T8 completas.
 - Verificado: 137 pruebas (los 26 reportes en ambos formatos; los `.docx` validados como A4 con encabezado y logos), revisión visual de los PDF, typecheck, lint y build.
 - Pendiente: logos oficiales vectoriales (PV-07/08); se usan los PNG actuales.
 
+## Sprint 10 — PWA, modo degradado, actualización adaptativa, imágenes y monitoreo (iniciado 2026-12-09, aprobado)
+Spec: `specs/pwa/`. T1–T7 completas.
+- Instantánea: **un solo almacén** por edición (una consulta por ciclo); intervalo de 30 s con actividad en curso o próxima y de 2 min sin ella; pausa con la pestaña oculta; espera exponencial con jitter ante errores (30 s a 10 min). La última instantánea se guarda en el navegador y se muestra al instante y sin red (RNF-004). Barra «Actualizado hace X / Actualizar / Sin conexión» en Programación, Resultados, Medallero y Clasificación (no en la portada, para no gastar cuota).
+- PWA sin dependencias: `sw.js` propio (navegación con red primero y shell de respaldo; estáticos con caché primero; `datos.vN.json` inmutables en caché, se conservan 3). **No intercepta `/admin`, `/api/v1/admin` ni `/cdn-cgi`** (Cloudflare Access). Manifiesto web e íconos 192/512/maskable/apple. Solo se registra en producción.
+- Imágenes: la imagen principal pasa a `<img>` con `srcset` (variante de 800 px: 76 KB frente a 228 KB) y `fetchpriority="high"`; dimensiones explícitas y `decoding="async"` en el resto (CLS).
+- Monitoreo (RF-035): `GET /admin/operacion` y página «Operación» con la última publicación, la actividad del día de Lima y los semáforos de cuota (50/75/90 % de 100 000 solicitudes, 5 M filas leídas y 100 k filas escritas por día). El consumo de la cuenta se lee de la GraphQL Analytics API (campos verificados en la documentación) solo si existe el secreto `CF_ANALYTICS_TOKEN` (solo lectura). Sin él se muestra el procedimiento manual.
+- Corrección detectada por las pruebas: el nivel de cuota se calcula con el porcentaje exacto (49,999 % ya no cuenta como 50 %).
+- Verificado: 143 pruebas, typecheck, lint y build.
+

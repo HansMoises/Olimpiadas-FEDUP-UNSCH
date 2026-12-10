@@ -8,3 +8,4 @@ export * from './individuales';
 export * from './llaves';
 export * from './clasificacion';
 export * from './reportes';
+export * from './operacion';

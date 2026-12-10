@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Lock, Timer } from 'lucide-react';
 import { EtiquetaDemo } from '../components/EtiquetaDemo';
+import { BarraActualizacion } from '../components/BarraActualizacion';
 import { useInstantanea } from '../api/instantanea';
 import { formatearMarca, formatearViento } from '../datos/marcas';
 
@@ -34,6 +35,7 @@ export function Clasificacion() {
 
       <div className="mx-auto max-w-7xl space-y-10 px-4 py-8 md:px-8">
         {estado.tipo === 'cargando' && <p className="text-sm text-grafito/70">Cargando…</p>}
+        <BarraActualizacion estado={estado} />
         {estado.tipo === 'sin_publicar' && (
           <p className="rounded-lg border border-borde bg-white p-8 text-center text-sm text-grafito/75">
             Aún no hay resultados publicados.

@@ -130,9 +130,17 @@ function Hero() {
         className="absolute inset-0 grid grid-cols-12 grid-rows-2 gap-1 opacity-75"
         aria-hidden="true"
       >
-        <div
-          className="col-span-12 row-span-2 bg-cover bg-center md:col-span-7"
-          style={{ backgroundImage: 'url(/img/portada-inauguracion.webp)' }}
+        {/* Imagen LCP: <img> con srcset y prioridad alta (Sprint 10). */}
+        <img
+          src="/img/portada-inauguracion.webp"
+          srcSet="/img/portada-inauguracion-800.webp 800w, /img/portada-inauguracion.webp 1408w"
+          sizes="(min-width: 768px) 58vw, 100vw"
+          width={1408}
+          height={768}
+          alt=""
+          fetchPriority="high"
+          decoding="async"
+          className="col-span-12 row-span-2 size-full object-cover md:col-span-7"
         />
         <div
           className="col-span-5 row-span-1 hidden bg-cover bg-center md:block"
@@ -427,7 +435,10 @@ function Disciplinas() {
                 src={d.imagen}
                 alt=""
                 className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105"
+                width={800}
+                height={436}
                 loading="lazy"
+                decoding="async"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-guindo-oscuro via-guindo-oscuro/50 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-4 text-white">
@@ -664,7 +675,10 @@ function Noticias() {
                 src={src}
                 alt=""
                 className="h-28 w-full rounded-lg object-cover"
+                width={900}
+                height={491}
                 loading="lazy"
+                decoding="async"
               />
             ))}
           </div>

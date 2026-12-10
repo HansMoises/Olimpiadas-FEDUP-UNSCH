@@ -12,6 +12,15 @@ import { Clasificacion } from './pages/Clasificacion';
 
 const AppAdmin = lazy(() => import('./pages/admin/AppAdmin'));
 
+// PWA (Sprint 10): solo en producción, para no interferir con Vite en desarrollo.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // Sin service worker el sitio funciona igual; solo pierde el modo sin conexión.
+    });
+  });
+}
+
 const raiz = document.getElementById('root');
 if (!raiz) throw new Error('No se encontró #root');
 

@@ -136,6 +136,16 @@ export function reposEnMemoria(
       },
     },
     panel: {
+      async operacion(desde, hasta) {
+        const delDia = auditoria.filter((a) => a.instante >= desde && a.instante < hasta);
+        return {
+          eventosAuditoria: delDia.length,
+          reportesEmitidos: delDia.filter((a) => a.accion === 'REPORTE_EMITIDO').length,
+          publicaciones: delDia.filter((a) => a.accion === 'INSTANTANEA_PUBLICADA').length,
+          pendientesValidacion: 0,
+          ultima: null,
+        };
+      },
       async indicadores() {
         return {
           pendientesValidacion: 0,

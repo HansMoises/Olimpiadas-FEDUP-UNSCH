@@ -10,6 +10,7 @@ import { ProgramacionAdmin } from './ProgramacionAdmin';
 import { ResultadosAdmin } from './ResultadosAdmin';
 import { Validacion } from './Validacion';
 import { Reportes } from './Reportes';
+import { Operacion } from './Operacion';
 
 /** Panel administrativo: se carga en un fragmento aparte para que el sitio público no lo descargue. */
 export default function AppAdmin() {
@@ -25,6 +26,7 @@ export default function AppAdmin() {
         <Route path="validacion" element={<Validacion />} />
         <Route path="clasificacion" element={<ClasificacionAdmin />} />
         <Route path="reportes" element={<Reportes />} />
+        <Route path="operacion" element={<Operacion />} />
         <Route path="*" element={<EnConstruccion titulo="Módulo en construcción" />} />
       </Route>
     </Routes>

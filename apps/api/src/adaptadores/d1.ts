@@ -8,6 +8,7 @@ import {
   idempotencia,
   publicacion,
   resultado,
+  resultadoIndividual,
   schema,
   usuario,
 } from '@unsch/database';
@@ -139,6 +140,56 @@ export function reposD1(d1: D1Database): Repos {
       },
     },
     panel: {
+      async operacion(desde, hasta) {
+        const cuenta = sql<number>`count(*)`;
+        const [aud, rep, pubs, pend, pendInd, ultima] = await Promise.all([
+          db
+            .select({ n: cuenta })
+            .from(auditoria)
+            .where(and(gte(auditoria.instante, desde), lt(auditoria.instante, hasta)))
+            .get(),
+          db
+            .select({ n: cuenta })
+            .from(auditoria)
+            .where(
+              and(
+                eq(auditoria.accion, 'REPORTE_EMITIDO'),
+                gte(auditoria.instante, desde),
+                lt(auditoria.instante, hasta),
+              ),
+            )
+            .get(),
+          db
+            .select({ n: cuenta })
+            .from(publicacion)
+            .where(and(gte(publicacion.publicadoEn, desde), lt(publicacion.publicadoEn, hasta)))
+            .get(),
+          db.select({ n: cuenta }).from(resultado).where(eq(resultado.estado, 'PENDIENTE')).get(),
+          db
+            .select({ n: cuenta })
+            .from(resultadoIndividual)
+            .where(eq(resultadoIndividual.estado, 'PENDIENTE'))
+            .get(),
+          db
+            .select({
+              version: publicacion.version,
+              publicadoEn: publicacion.publicadoEn,
+              bytes: publicacion.bytes,
+              encuentros: publicacion.encuentros,
+            })
+            .from(publicacion)
+            .orderBy(desc(publicacion.publicadoEn))
+            .limit(1)
+            .get(),
+        ]);
+        return {
+          eventosAuditoria: aud?.n ?? 0,
+          reportesEmitidos: rep?.n ?? 0,
+          publicaciones: pubs?.n ?? 0,
+          pendientesValidacion: (pend?.n ?? 0) + (pendInd?.n ?? 0),
+          ultima: ultima ?? null,
+        };
+      },
       async indicadores(hoyLima) {
         // Día civil de Lima (UTC−5): de 05:00Z de hoy a 05:00Z de mañana.
         const desde = `${hoyLima}T05:00:00.000Z`;

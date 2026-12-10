@@ -1,4 +1,5 @@
 import type { Asignacion } from '@unsch/domain';
+import type { ClienteAnaliticas } from '../adaptadores/analiticas';
 import type {
   AlmacenInstantaneas,
   Repos,
@@ -15,6 +16,8 @@ export interface Dependencias {
   repos: (env: Env) => Repos;
   /** `null` si el entorno no tiene bucket de instantáneas. */
   almacen: (env: Env) => AlmacenInstantaneas | null;
+  /** Analíticas de la cuenta (opcional): solo con el secreto CF_ANALYTICS_TOKEN y CF_ACCOUNT_ID. */
+  analiticas?: (env: Env) => ClienteAnaliticas | null;
 }
 
 export interface Variables {

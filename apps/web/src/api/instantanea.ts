@@ -1,64 +1,182 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { DatosPublicosSchema, ManifiestoSchema, type DatosPublicos } from '@unsch/contracts';
+import { esperaTrasError, intervaloConsulta } from './sondeo';
 
 /**
- * Lectura pública (doc 30): el manifiesto (TTL corto) se consulta cada 45 s solo con la pestaña visible;
- * los datos `datos.vN.json` son inmutables y se descargan una vez por versión.
+ * Lectura pública (doc 30): un único almacén por edición consulta el manifiesto (TTL corto) con intervalo
+ * adaptativo y descarga `datos.vN.json` (inmutable) solo cuando cambia la versión. La última instantánea se
+ * guarda en el navegador para mostrarla al instante y seguir sirviendo sin red (modo degradado, RNF-004).
  * Base provisional `/api/v1/publico` hasta autorizar el dominio propio del bucket R2.
  */
 const BASE = (import.meta.env['VITE_PUBLICO_BASE'] as string | undefined) ?? '/api/v1/publico';
-const INTERVALO_MS = 45_000;
 
 export type EstadoInstantanea =
   | { tipo: 'cargando' }
   | { tipo: 'sin_publicar' }
-  | { tipo: 'listo'; datos: DatosPublicos; verificadoEn: Date; desactualizado: boolean };
+  | {
+      tipo: 'listo';
+      datos: DatosPublicos;
+      /** Última verificación exitosa contra el servidor (o momento en que se guardó la copia local). */
+      verificadoEn: Date;
+      /** La última consulta falló: se muestran los datos guardados. */
+      desactualizado: boolean;
+      /** Aún no se verificó contra el servidor en esta visita (datos de la copia local). */
+      desdeCopiaLocal: boolean;
+    };
+
+interface Almacen {
+  estado: EstadoInstantanea;
+  oyentes: Set<() => void>;
+  usos: number;
+  temporizador: ReturnType<typeof setTimeout> | undefined;
+  fallos: number;
+  enCurso: boolean;
+}
+
+const almacenes = new Map<string, Almacen>();
+const claveLocal = (edicion: string) => `unsch-fedup:instantanea:${edicion}`;
+
+function leerCopia(edicion: string): EstadoInstantanea {
+  try {
+    const crudo = globalThis.localStorage?.getItem(claveLocal(edicion));
+    if (!crudo) return { tipo: 'cargando' };
+    const { datos, verificadoEn } = JSON.parse(crudo) as { datos: unknown; verificadoEn: string };
+    return {
+      tipo: 'listo',
+      datos: DatosPublicosSchema.parse(datos),
+      verificadoEn: new Date(verificadoEn),
+      desactualizado: false,
+      desdeCopiaLocal: true,
+    };
+  } catch {
+    return { tipo: 'cargando' };
+  }
+}
+
+function guardarCopia(edicion: string, datos: DatosPublicos, verificadoEn: Date) {
+  try {
+    globalThis.localStorage?.setItem(
+      claveLocal(edicion),
+      JSON.stringify({ datos, verificadoEn: verificadoEn.toISOString() }),
+    );
+  } catch {
+    // Sin espacio o almacenamiento bloqueado: se sigue sin copia local.
+  }
+}
+
+function obtenerAlmacen(edicion: string): Almacen {
+  let a = almacenes.get(edicion);
+  if (!a) {
+    a = {
+      estado: leerCopia(edicion),
+      oyentes: new Set(),
+      usos: 0,
+      temporizador: undefined,
+      fallos: 0,
+      enCurso: false,
+    };
+    almacenes.set(edicion, a);
+  }
+  return a;
+}
+
+function fijar(a: Almacen, e: EstadoInstantanea) {
+  a.estado = e;
+  for (const o of a.oyentes) o();
+}
+
+function programar(edicion: string, a: Almacen, ms: number) {
+  clearTimeout(a.temporizador);
+  if (a.usos > 0 && document.visibilityState === 'visible') {
+    a.temporizador = setTimeout(() => void consultar(edicion), ms);
+  }
+}
+
+async function consultar(edicion: string) {
+  const a = obtenerAlmacen(edicion);
+  if (a.enCurso) return;
+  a.enCurso = true;
+  const actual = a.estado.tipo === 'listo' ? a.estado.datos : null;
+  try {
+    const rm = await fetch(`${BASE}/${edicion}/manifest.json`, { cache: 'no-cache' });
+    if (rm.status === 404) {
+      fijar(a, { tipo: 'sin_publicar' });
+    } else {
+      if (!rm.ok) throw new Error(`manifiesto ${rm.status}`);
+      const m = ManifiestoSchema.parse(await rm.json());
+      const ahora = new Date();
+      if (m.version !== actual?.version) {
+        const rd = await fetch(`${BASE}/${edicion}/${m.archivo}`);
+        if (!rd.ok) throw new Error(`datos ${rd.status}`);
+        const datos = DatosPublicosSchema.parse(await rd.json());
+        guardarCopia(edicion, datos, ahora);
+        fijar(a, {
+          tipo: 'listo',
+          datos,
+          verificadoEn: ahora,
+          desactualizado: false,
+          desdeCopiaLocal: false,
+        });
+      } else if (a.estado.tipo === 'listo') {
+        guardarCopia(edicion, a.estado.datos, ahora);
+        fijar(a, {
+          ...a.estado,
+          verificadoEn: ahora,
+          desactualizado: false,
+          desdeCopiaLocal: false,
+        });
+      }
+    }
+    a.fallos = 0;
+    programar(
+      edicion,
+      a,
+      intervaloConsulta(a.estado.tipo === 'listo' ? a.estado.datos : null, Date.now()),
+    );
+  } catch {
+    // Sin red o servidor caído: se conserva la última versión y se avisa (HU-001 CA3).
+    a.fallos++;
+    if (a.estado.tipo === 'listo') fijar(a, { ...a.estado, desactualizado: true });
+    programar(edicion, a, esperaTrasError(a.fallos));
+  } finally {
+    a.enCurso = false;
+  }
+}
+
+/** Fuerza una consulta inmediata (botón «Actualizar»). */
+export function actualizarInstantanea(edicion = 'ed-2027') {
+  const a = obtenerAlmacen(edicion);
+  a.fallos = 0;
+  void consultar(edicion);
+}
 
 export function useInstantanea(edicion = 'ed-2027'): EstadoInstantanea {
-  const [estado, setEstado] = useState<EstadoInstantanea>({ tipo: 'cargando' });
-  const version = useRef<number | null>(null);
+  const a = obtenerAlmacen(edicion);
+  const estado = useSyncExternalStore(
+    (oyente) => {
+      a.oyentes.add(oyente);
+      return () => a.oyentes.delete(oyente);
+    },
+    () => a.estado,
+  );
 
   useEffect(() => {
-    let vivo = true;
-    let temporizador: ReturnType<typeof setTimeout> | undefined;
-
-    async function consultar() {
-      try {
-        const rm = await fetch(`${BASE}/${edicion}/manifest.json`, { cache: 'no-cache' });
-        if (rm.status === 404) {
-          if (vivo) setEstado({ tipo: 'sin_publicar' });
-        } else {
-          const m = ManifiestoSchema.parse(await rm.json());
-          if (m.version !== version.current) {
-            const rd = await fetch(`${BASE}/${edicion}/${m.archivo}`);
-            const datos = DatosPublicosSchema.parse(await rd.json());
-            version.current = m.version;
-            if (vivo)
-              setEstado({ tipo: 'listo', datos, verificadoEn: new Date(), desactualizado: false });
-          } else if (vivo) {
-            setEstado((e) =>
-              e.tipo === 'listo' ? { ...e, verificadoEn: new Date(), desactualizado: false } : e,
-            );
-          }
-        }
-      } catch {
-        // Sin red: se conserva la última versión y se avisa (HU-001 CA3).
-        if (vivo) setEstado((e) => (e.tipo === 'listo' ? { ...e, desactualizado: true } : e));
-      }
-      if (vivo && document.visibilityState === 'visible')
-        temporizador = setTimeout(consultar, INTERVALO_MS);
-    }
-
+    const al = obtenerAlmacen(edicion);
+    al.usos++;
+    // Una sola consulta por ciclo aunque varios componentes usen la instantánea (CA1).
+    if (al.usos === 1) void consultar(edicion);
     const alCambiarVisibilidad = () => {
-      clearTimeout(temporizador);
-      if (document.visibilityState === 'visible') void consultar();
+      if (document.visibilityState === 'visible') void consultar(edicion);
+      else clearTimeout(al.temporizador);
     };
-    void consultar();
+    const alVolverRed = () => void consultar(edicion);
     document.addEventListener('visibilitychange', alCambiarVisibilidad);
+    window.addEventListener('online', alVolverRed);
     return () => {
-      vivo = false;
-      clearTimeout(temporizador);
+      al.usos--;
+      if (al.usos === 0) clearTimeout(al.temporizador);
       document.removeEventListener('visibilitychange', alCambiarVisibilidad);
+      window.removeEventListener('online', alVolverRed);
     };
   }, [edicion]);
 
