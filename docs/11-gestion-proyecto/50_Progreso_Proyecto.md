@@ -236,3 +236,9 @@ Decisiones del solicitante: dominio `juegos.mesa-maestra.site`; crear recursos y
 - **Documentación:** doc 37 (despliegue, reversión, congelamiento y accesos) y doc 38 (guía por rol para la capacitación).
 - **Pendiente:** el solicitante debe pulsar «Publicar» en producción (primera instantánea) y registrar las sedes. Además: datos oficiales PV-01/02/03/06/07/08/11, token de analíticas en producción y k6.
 
+### Observaciones del solicitante en producción (2026-12-10) — corregidas
+- **Sedes:** ahora se pueden **editar** (nombre/dirección) y **eliminar**. Una sede con partidos o series asignados no se elimina (409, con mensaje claro). Además, el panel «Sedes» ya no se cierra solo al agregar una sede (error detectado por la prueba E2E).
+- **Sorteo:** **«Anular sorteo»** (`DELETE /admin/competencias/{id}/sorteo`, `sorteo.ejecutar`): borra los grupos y los partidos de grupos para volver a sortear. Queda auditado con la semilla anterior y el motivo (trazabilidad RN-033). No se permite si algún partido de grupos ya tiene resultados.
+- **Llave (preventivo, mismo caso):** **«Anular llave»** (`DELETE /admin/competencias/{id}/llave`), protegida si hay resultados y auditada con los cruces originales.
+- **Verificado:** 158 pruebas unitarias y de integración (incluidos los bloqueos por uso o por resultados) y 31 E2E (nueva prueba que reproduce ambas observaciones desde la interfaz).
+

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { LlaveAdminSchema, type LlaveAdmin } from '@unsch/contracts';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, RotateCcw } from 'lucide-react';
 import { enviar } from '../../api/cliente';
 import { useApi } from '../../api/useApi';
 import { useMutacion } from '../../api/useMutacion';
 import { Boton, Campo, MensajeError, claseCampo } from '../../components/Formulario';
 import { CuadroLlave } from '../../components/CuadroLlave';
 import { SinAcceso } from './SinAcceso';
+import { z } from 'zod';
 
 const TAMANOS = [2, 4, 8, 16] as const;
 
@@ -158,6 +159,18 @@ export function LlaveCompetencia({
   const porCruce = new Map(l.cruces.map((c) => [`${c.tipo}:${c.ronda}:${c.posicion}`, c]));
   const de = (c: { tipo: string; ronda: number; posicion: number }) =>
     porCruce.get(`${c.tipo}:${c.ronda}:${c.posicion}`);
+  const anular = async () => {
+    const motivo = window.prompt(
+      'Se eliminarán la llave y sus partidos (con su programación) para volver a armarla. No es posible si algún partido ya tiene resultados. Motivo:',
+    );
+    if (!motivo || motivo.trim().length < 3) return;
+    if (
+      await m.ejecutar((k) =>
+        enviar('DELETE', `/admin/competencias/${competenciaId}/llave`, { motivo }, z.unknown(), k),
+      )
+    )
+      refrescar();
+  };
   const sincronizar = async () => {
     if (
       await m.ejecutar((k) =>
@@ -185,11 +198,21 @@ export function LlaveCompetencia({
         conflicto={(c) => de(c)?.conflicto ?? null}
       />
       <MensajeError texto={m.error} />
-      <Boton variante="secundario" ocupado={m.ocupado} onClick={sincronizar}>
-        <span className="inline-flex items-center gap-1.5">
-          <RefreshCw className="size-4" aria-hidden="true" /> Volver a sincronizar
-        </span>
-      </Boton>
+      <div className="flex flex-wrap gap-2">
+        <Boton variante="secundario" ocupado={m.ocupado} onClick={sincronizar}>
+          <span className="inline-flex items-center gap-1.5">
+            <RefreshCw className="size-4" aria-hidden="true" /> Volver a sincronizar
+          </span>
+        </Boton>
+        <button
+          type="button"
+          disabled={m.ocupado}
+          onClick={anular}
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-envivo px-3 text-sm font-semibold text-envivo hover:bg-envivo/5 disabled:opacity-50"
+        >
+          <RotateCcw className="size-4" aria-hidden="true" /> Anular llave
+        </button>
+      </div>
     </div>
   );
 }

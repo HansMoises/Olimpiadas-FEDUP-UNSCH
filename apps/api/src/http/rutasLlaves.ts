@@ -1,4 +1,5 @@
 import { Hono, type Context } from 'hono';
+import { z } from 'zod';
 import { CrearLlaveSchema, LlaveAdminSchema } from '@unsch/contracts';
 import { edicionEditable, ErrorLlave, propagarLlave, type TamanoLlave } from '@unsch/domain';
 import { derivar, planificarSincronizacion } from '../aplicacion/llaves';
@@ -136,6 +137,61 @@ export function rutasLlaves(deps: Dependencias) {
       );
       await sincronizarLlave(deps, c, id, ':sync');
       return c.json(await vista(c, id), 201);
+    },
+  );
+
+  /** Anula la llave para rehacerla (cruces equivocados). No se permite si algún partido de la llave tiene resultados. */
+  app.delete(
+    '/competencias/:id/llave',
+    exigir('programacion.gestionar'),
+    idempotente(deps),
+    async (c) => {
+      const datos = await leerCuerpo(c, z.object({ motivo: z.string().trim().min(3).max(500) }));
+      if (!datos)
+        return c.json(
+          { error: 'datos_invalidos', mensaje: 'Indica el motivo de la anulación.' },
+          400,
+        );
+      const id = c.req.param('id');
+      const l = await c.var.repos.llaves.llave(id);
+      if (!l) return c.json({ error: 'sin_llave' }, 404);
+      if (l.encuentros.some((e) => e.tieneResultados)) {
+        return c.json(
+          {
+            error: 'con_resultados',
+            mensaje: 'Algún partido de la llave ya tiene resultados: la llave no puede anularse.',
+          },
+          409,
+        );
+      }
+      const cuerpo = {
+        competenciaId: id,
+        anulada: true,
+        encuentrosEliminados: l.encuentros.length,
+      };
+      await c.var.repos.llaves.anular(
+        l.id,
+        l.encuentros.map((e) => e.id),
+        crearEscritura(
+          deps,
+          c,
+          {
+            accion: 'LLAVE_ANULADA',
+            entidad: 'llave',
+            entidadId: l.id,
+            antes: {
+              tamano: l.tamano,
+              tercerPuesto: l.tercerPuesto,
+              primera: l.cruces.filter((x) => x.ronda === 1 && x.tipo === 'NORMAL'),
+            },
+            despues: null,
+            motivo: datos.motivo,
+          },
+          200,
+          cuerpo,
+        ),
+      );
+      return c.json(cuerpo);
     },
   );
 

@@ -80,6 +80,153 @@ export function rutasProgramacion(deps: Dependencias) {
     return c.json(cuerpo, 201);
   });
 
+  app.patch('/sedes/:id', exigir('programacion.gestionar'), idempotente(deps), async (c) => {
+    const datos = await leerCuerpo(
+      c,
+      z
+        .object({
+          nombre: z.string().trim().min(3).max(80).optional(),
+          direccion: z.string().trim().max(160).nullable().optional(),
+          motivo: z.string().trim().min(3).max(500),
+        })
+        .refine((d) => d.nombre !== undefined || d.direccion !== undefined, {
+          message: 'Indica un cambio',
+        }),
+    );
+    if (!datos) return c.json({ error: 'datos_invalidos' }, 400);
+    const id = c.req.param('id');
+    const actual = (await c.var.repos.programacion.sedes()).find((s) => s.id === id);
+    if (!actual) return c.json({ error: 'sede_no_encontrada' }, 404);
+    const cambios = {
+      ...(datos.nombre !== undefined ? { nombre: datos.nombre } : {}),
+      ...(datos.direccion !== undefined ? { direccion: datos.direccion } : {}),
+    };
+    const cuerpo = SedeSchema.parse({ id, nombre: datos.nombre ?? actual.nombre });
+    try {
+      await c.var.repos.programacion.actualizarSede(
+        id,
+        cambios,
+        crearEscritura(
+          deps,
+          c,
+          {
+            accion: 'SEDE_ACTUALIZADA',
+            entidad: 'sede',
+            entidadId: id,
+            antes: actual,
+            despues: cambios,
+            motivo: datos.motivo,
+          },
+          200,
+          cuerpo,
+        ),
+      );
+    } catch (e) {
+      if (e instanceof ErrorConflicto)
+        return c.json(
+          { error: 'sede_duplicada', mensaje: 'Ya existe una sede con ese nombre.' },
+          409,
+        );
+      throw e;
+    }
+    return c.json(cuerpo);
+  });
+
+  /** Solo se elimina una sede sin partidos ni hojas asignados (no deja programación huérfana). */
+  app.delete('/sedes/:id', exigir('programacion.gestionar'), idempotente(deps), async (c) => {
+    const datos = await leerCuerpo(c, z.object({ motivo: z.string().trim().min(3).max(500) }));
+    if (!datos) return c.json({ error: 'datos_invalidos', mensaje: 'Indica el motivo.' }, 400);
+    const id = c.req.param('id');
+    const repo = c.var.repos.programacion;
+    const actual = (await repo.sedes()).find((s) => s.id === id);
+    if (!actual) return c.json({ error: 'sede_no_encontrada' }, 404);
+    const usos = await repo.usosDeSede(id);
+    if (usos > 0) {
+      return c.json(
+        {
+          error: 'sede_en_uso',
+          mensaje: `La sede tiene ${usos} partido(s) o serie(s) asignados: reprográmalos en otra sede antes de eliminarla, o corrige su nombre.`,
+        },
+        409,
+      );
+    }
+    const cuerpo = { id, eliminada: true };
+    await repo.eliminarSede(
+      id,
+      crearEscritura(
+        deps,
+        c,
+        {
+          accion: 'SEDE_ELIMINADA',
+          entidad: 'sede',
+          entidadId: id,
+          antes: actual,
+          despues: null,
+          motivo: datos.motivo,
+        },
+        200,
+        cuerpo,
+      ),
+    );
+    return c.json(cuerpo);
+  });
+
+  /**
+   * Anula un sorteo para repetirlo (p. ej. número de grupos equivocado). Se audita con la semilla anterior
+   * para conservar la trazabilidad (RN-033). No se permite si algún partido de grupos ya tiene resultados.
+   */
+  app.delete(
+    '/competencias/:id/sorteo',
+    exigir('sorteo.ejecutar'),
+    idempotente(deps),
+    async (c) => {
+      const datos = await leerCuerpo(c, z.object({ motivo: z.string().trim().min(3).max(500) }));
+      if (!datos)
+        return c.json(
+          { error: 'datos_invalidos', mensaje: 'Indica el motivo de la anulación.' },
+          400,
+        );
+      const id = c.req.param('id');
+      const repo = c.var.repos.programacion;
+      const comp = await repo.competencia(id);
+      if (!comp) return c.json({ error: 'competencia_no_encontrada' }, 404);
+      if (!edicionEditable(comp.edicionEstado)) return c.json(SOLO_LECTURA, 409);
+      const anterior = await repo.sorteoDe(id);
+      if (!anterior)
+        return c.json({ error: 'sin_sorteo', mensaje: 'La competencia no tiene sorteo.' }, 404);
+      const conResultados = await repo.resultadosEnGrupos(id);
+      if (conResultados > 0) {
+        return c.json(
+          {
+            error: 'con_resultados',
+            mensaje:
+              'Ya hay resultados registrados en la fase de grupos: el sorteo no puede anularse.',
+          },
+          409,
+        );
+      }
+      const cuerpo = { competenciaId: id, anulado: true };
+      const eliminados = await repo.anularSorteo(
+        id,
+        crearEscritura(
+          deps,
+          c,
+          {
+            accion: 'SORTEO_ANULADO',
+            entidad: 'sorteo',
+            entidadId: id,
+            antes: anterior,
+            despues: null,
+            motivo: datos.motivo,
+          },
+          200,
+          cuerpo,
+        ),
+      );
+      return c.json({ ...cuerpo, encuentrosEliminados: eliminados });
+    },
+  );
+
   app.get('/competencias/:id/participantes', exigir('panel.ver'), async (c) => {
     const id = c.req.param('id');
     if (!(await c.var.repos.programacion.competencia(id)))

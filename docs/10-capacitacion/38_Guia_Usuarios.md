@@ -13,10 +13,10 @@ Plataforma: **https://juegos.mesa-maestra.site** · Panel: botón **«Acceso org
 3. **Operación** → revisar los semáforos de cuota y la última publicación.
 
 ## Organizador
-1. **Programación** → *Sedes*: registrar las sedes oficiales.
-2. Elegir la competencia → *Equipos participantes* → *Sorteo de grupos* (con semilla).
+1. **Programación** → *Sedes*: registrar las sedes oficiales. Si te equivocas, usa el lápiz para corregir el nombre o la papelera para eliminarla (solo si aún no tiene partidos asignados).
+2. Elegir la competencia → *Equipos participantes* → *Sorteo de grupos* (con semilla). Si el sorteo salió con datos equivocados (por ejemplo, el número de grupos), usa **«Anular sorteo»** con un motivo y vuelve a sortear: solo es posible mientras ningún partido de grupos tenga resultados.
 3. Programar cada partido (sede, fecha, hora y motivo). El sistema rechaza los choques de sede, de escuela o sin descanso.
-4. *Fase eliminatoria*: crear la llave con los cruces de la primera ronda (según el reglamento).
+4. *Fase eliminatoria*: crear la llave con los cruces de la primera ronda (según el reglamento). Si los cruces quedaron mal, usa **«Anular llave»** (solo sin resultados) y vuelve a crearla.
 5. **Publicar** la programación.
 6. **Inscripciones** → aprobar o rechazar las solicitudes de los delegados.
 7. **Individuales** → crear series, finales o combates y asignar a los deportistas inscritos.

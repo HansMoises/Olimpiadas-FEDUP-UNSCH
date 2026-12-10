@@ -114,3 +114,44 @@ test('reportes: descarga de PDF y Word', async ({ page }) => {
   ]);
   expect(docx.suggestedFilename()).toMatch(/\.docx$/);
 });
+
+test('correcciones: sede mal escrita (editar y eliminar) y sorteo con grupos equivocados (anular)', async ({
+  page,
+  request,
+}) => {
+  const COMP_V = 'cmp-2027-voley-varones';
+  await api(request, 'PUT', `/competencias/${COMP_V}/participantes`, ADMIN, {
+    escuelaIds: ['esc-enfermeria', 'esc-derecho', 'esc-agronomia', 'esc-economia'],
+    motivo: 'Equipos',
+  });
+  await api(request, 'POST', `/competencias/${COMP_V}/sorteo`, ADMIN, {
+    numeroGrupos: 2,
+    semilla: 'equivocada',
+    motivo: 'Sorteo con error',
+  });
+
+  await comoUsuario(page, ADMIN);
+  await page.goto('/admin/programacion');
+  page.on('dialog', (d) => void (d.type() === 'prompt' ? d.accept('Coliseo Central') : d.accept()));
+
+  // Sede: alta con error, corrección y eliminación.
+  await page.getByText(/^Sedes \(\d+\)$/).click();
+  await page.getByLabel('Nombre de la sede').fill('Colisio Centrl');
+  await page.getByRole('button', { name: 'Agregar sede' }).click();
+  await page.getByRole('button', { name: 'Editar Colisio Centrl' }).click();
+  await expect(page.getByRole('button', { name: 'Editar Coliseo Central' })).toBeVisible();
+  await page.getByRole('button', { name: 'Eliminar Coliseo Central' }).click();
+  await expect(page.getByRole('button', { name: 'Eliminar Coliseo Central' })).toBeHidden();
+
+  // Sorteo: anular y quedar listo para volver a sortear.
+  await page.getByLabel('Competencia por partidos').selectOption({ label: 'Vóley · Varones' });
+  await page.getByRole('button', { name: 'Anular sorteo' }).click();
+  await page.getByPlaceholder(/eran 8 grupos/).fill('Eran 8 grupos, no 2');
+  await page.getByRole('button', { name: 'Confirmar anulación' }).click();
+  await expect(page.getByRole('button', { name: 'Anular sorteo' })).toBeHidden();
+  const fx = (await api(request, 'GET', `/competencias/${COMP_V}/fixture`, ADMIN)) as {
+    sorteo: unknown;
+    encuentros: unknown[];
+  };
+  expect(fx).toMatchObject({ sorteo: null, encuentros: [] });
+});

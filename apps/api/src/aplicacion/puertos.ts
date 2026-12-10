@@ -237,6 +237,25 @@ export interface ProgramacionRepo {
     s: { id: string; nombre: string; direccion: string | null },
     escritura: Escritura,
   ): Promise<void>;
+  /** ErrorConflicto si el nuevo nombre ya existe. */
+  actualizarSede(
+    id: string,
+    cambios: { nombre?: string; direccion?: string | null },
+    escritura: Escritura,
+  ): Promise<void>;
+  /** Encuentros y hojas individuales que usan la sede (si hay, no se puede eliminar). */
+  usosDeSede(id: string): Promise<number>;
+  eliminarSede(id: string, escritura: Escritura): Promise<void>;
+  sorteoDe(competenciaId: string): Promise<{
+    semilla: string;
+    algoritmo: string;
+    numeroGrupos: number;
+    ejecutadoEn: string;
+  } | null>;
+  /** Versiones de resultado en partidos de la fase de grupos (si hay, el sorteo no se anula). */
+  resultadosEnGrupos(competenciaId: string): Promise<number>;
+  /** Borra el sorteo, sus grupos y los partidos de grupos (atómico). Devuelve cuántos partidos se eliminaron. */
+  anularSorteo(competenciaId: string, escritura: Escritura): Promise<number>;
   competencia(id: string): Promise<InfoCompetencia | null>;
   escuelasActivas(ids: string[]): Promise<string[]>;
   participantes(competenciaId: string): Promise<{ sorteada: boolean; escuelaIds: string[] }>;
@@ -500,6 +519,8 @@ export interface LlavesRepo {
   ): Promise<void>;
   /** Aplica los cambios de una sincronización en un único lote atómico. */
   aplicar(cambios: CambiosLlave, escritura: Escritura): Promise<void>;
+  /** Borra la llave, sus cruces y sus encuentros (atómico). La ruta verifica antes que no haya resultados. */
+  anular(llaveId: string, encuentroIds: string[], escritura: Escritura): Promise<void>;
 }
 
 // ── Clasificación general (Sprint 8B) ───────────────────────────────────────

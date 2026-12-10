@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import { etiquetaFase, type Fase } from '@unsch/domain';
 import { alias } from 'drizzle-orm/sqlite-core';
 import {
@@ -10,6 +10,7 @@ import {
   escuela,
   grupo,
   grupoParticipante,
+  hoja,
   jornada,
   participacion,
   publicacion,
@@ -53,6 +54,88 @@ export function programacionD1(db: Db): ProgramacionRepo {
   return {
     async sedes() {
       return db.select({ id: sede.id, nombre: sede.nombre }).from(sede).orderBy(asc(sede.nombre));
+    },
+    async actualizarSede(id, cambios, e) {
+      if (cambios.nombre) {
+        const otra = await db
+          .select({ id: sede.id })
+          .from(sede)
+          .where(and(eq(sede.nombre, cambios.nombre), ne(sede.id, id)))
+          .get();
+        if (otra) throw new ErrorConflicto('sede');
+      }
+      await lote(db, [
+        db.update(sede).set(cambios).where(eq(sede.id, id)),
+        ...insertsEscritura(db, e),
+      ]);
+    },
+    async usosDeSede(id) {
+      const [en, ho] = await Promise.all([
+        db
+          .select({ n: sql<number>`count(*)` })
+          .from(encuentro)
+          .where(eq(encuentro.sedeId, id))
+          .get(),
+        db
+          .select({ n: sql<number>`count(*)` })
+          .from(hoja)
+          .where(eq(hoja.sedeId, id))
+          .get(),
+      ]);
+      return (en?.n ?? 0) + (ho?.n ?? 0);
+    },
+    async eliminarSede(id, e) {
+      await lote(db, [db.delete(sede).where(eq(sede.id, id)), ...insertsEscritura(db, e)]);
+    },
+    async sorteoDe(competenciaId) {
+      return (
+        (await db
+          .select({
+            semilla: sorteo.semilla,
+            algoritmo: sorteo.algoritmo,
+            numeroGrupos: sorteo.numeroGrupos,
+            ejecutadoEn: sorteo.ejecutadoEn,
+          })
+          .from(sorteo)
+          .where(eq(sorteo.competenciaId, competenciaId))
+          .get()) ?? null
+      );
+    },
+    async resultadosEnGrupos(competenciaId) {
+      const f = await db
+        .select({ n: sql<number>`count(*)` })
+        .from(resultado)
+        .innerJoin(encuentro, eq(encuentro.id, resultado.encuentroId))
+        .where(and(eq(encuentro.competenciaId, competenciaId), eq(encuentro.fase, 'GRUPOS')))
+        .get();
+      return f?.n ?? 0;
+    },
+    async anularSorteo(competenciaId, e) {
+      const deGrupos = and(
+        eq(encuentro.competenciaId, competenciaId),
+        eq(encuentro.fase, 'GRUPOS'),
+      );
+      const n =
+        (
+          await db
+            .select({ n: sql<number>`count(*)` })
+            .from(encuentro)
+            .where(deGrupos)
+            .get()
+        )?.n ?? 0;
+      const ids = (
+        await db.select({ id: grupo.id }).from(grupo).where(eq(grupo.competenciaId, competenciaId))
+      ).map((g) => g.id);
+      await lote(db, [
+        ...insertsEscritura(db, e),
+        db.delete(encuentro).where(deGrupos),
+        ...(ids.length
+          ? [db.delete(grupoParticipante).where(inArray(grupoParticipante.grupoId, ids))]
+          : []),
+        db.delete(grupo).where(eq(grupo.competenciaId, competenciaId)),
+        db.delete(sorteo).where(eq(sorteo.competenciaId, competenciaId)),
+      ]);
+      return n;
     },
     async crearSede(s, e) {
       const existe = await db

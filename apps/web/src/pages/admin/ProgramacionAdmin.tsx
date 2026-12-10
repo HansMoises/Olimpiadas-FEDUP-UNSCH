@@ -8,7 +8,7 @@ import {
   SedeSchema,
   type EncuentroAdmin,
 } from '@unsch/contracts';
-import { CloudUpload, Dices, RefreshCw } from 'lucide-react';
+import { CloudUpload, Dices, Pencil, RefreshCw, RotateCcw, Trash2 } from 'lucide-react';
 import { z } from 'zod';
 import { enviar, ErrorApi } from '../../api/cliente';
 import { useApi } from '../../api/useApi';
@@ -343,6 +343,7 @@ function CompetenciaFixture({
                 </div>
               ))}
             </div>
+            <AnularSorteo competenciaId={competenciaId} alAnular={() => setV((x) => x + 1)} />
           </div>
         ) : (
           <Sorteo competenciaId={competenciaId} alSortear={() => setV((x) => x + 1)} />
@@ -381,6 +382,139 @@ function CompetenciaFixture({
   );
 }
 
+/** Sede con acciones de corrección: renombrar y eliminar (si no tiene partidos asignados). */
+function FilaSede({
+  sede,
+  alCambiar,
+}: {
+  sede: { id: string; nombre: string };
+  alCambiar: () => void;
+}) {
+  const m = useMutacion();
+  const editar = async () => {
+    const nombre = window.prompt('Nuevo nombre de la sede', sede.nombre)?.trim();
+    if (!nombre || nombre === sede.nombre) return;
+    if (
+      await m.ejecutar((k) =>
+        enviar(
+          'PATCH',
+          `/admin/sedes/${sede.id}`,
+          { nombre, motivo: 'Corrección del nombre' },
+          z.unknown(),
+          k,
+        ),
+      )
+    )
+      alCambiar();
+  };
+  const eliminar = async () => {
+    if (
+      !window.confirm(
+        `¿Eliminar la sede «${sede.nombre}»? Solo es posible si no tiene partidos ni series asignados.`,
+      )
+    )
+      return;
+    if (
+      await m.ejecutar((k) =>
+        enviar(
+          'DELETE',
+          `/admin/sedes/${sede.id}`,
+          { motivo: 'Sede registrada por error' },
+          z.unknown(),
+          k,
+        ),
+      )
+    )
+      alCambiar();
+  };
+  return (
+    <li className="inline-flex flex-wrap items-center gap-1 rounded-full bg-gris py-1 pl-3 pr-1">
+      {sede.nombre}
+      <button
+        type="button"
+        aria-label={`Editar ${sede.nombre}`}
+        onClick={editar}
+        className="grid size-8 place-items-center rounded-full hover:bg-white"
+      >
+        <Pencil className="size-3.5" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        aria-label={`Eliminar ${sede.nombre}`}
+        onClick={eliminar}
+        className="grid size-8 place-items-center rounded-full text-envivo hover:bg-white"
+      >
+        <Trash2 className="size-3.5" aria-hidden="true" />
+      </button>
+      {m.error && (
+        <span role="alert" className="basis-full px-1 text-xs text-envivo">
+          {m.error}
+        </span>
+      )}
+    </li>
+  );
+}
+
+/** Anula el sorteo para repetirlo; queda auditado con la semilla anterior (RN-033). */
+function AnularSorteo({
+  competenciaId,
+  alAnular,
+}: {
+  competenciaId: string;
+  alAnular: () => void;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const [motivo, setMotivo] = useState('');
+  const m = useMutacion();
+  const anular = async () => {
+    if (
+      await m.ejecutar((k) =>
+        enviar('DELETE', `/admin/competencias/${competenciaId}/sorteo`, { motivo }, z.unknown(), k),
+      )
+    ) {
+      setAbierto(false);
+      setMotivo('');
+      alAnular();
+    }
+  };
+  if (!abierto) {
+    return (
+      <button
+        type="button"
+        onClick={() => setAbierto(true)}
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-envivo px-3 text-sm font-semibold text-envivo hover:bg-envivo/5"
+      >
+        <RotateCcw className="size-4" aria-hidden="true" /> Anular sorteo
+      </button>
+    );
+  }
+  return (
+    <div className="space-y-2 rounded-lg border border-envivo/40 bg-envivo/5 p-3 text-sm">
+      <p>
+        Se eliminarán los <strong>grupos</strong> y los{' '}
+        <strong>partidos de la fase de grupos</strong> (con su programación) para volver a sortear.
+        La anulación queda en la auditoría con la semilla anterior. No es posible si ya hay
+        resultados registrados.
+      </p>
+      <input
+        className={`${claseCampo} max-w-md`}
+        placeholder="Motivo (p. ej.: eran 8 grupos, no 2)"
+        value={motivo}
+        onChange={(e) => setMotivo(e.target.value)}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Boton ocupado={m.ocupado} disabled={motivo.trim().length < 3} onClick={anular}>
+          Confirmar anulación
+        </Boton>
+        <Boton variante="secundario" onClick={() => setAbierto(false)}>
+          Cancelar
+        </Boton>
+      </div>
+      <MensajeError texto={m.error} />
+    </div>
+  );
+}
+
 /** Sedes oficiales (PV-06): en producción no hay sedes de ejemplo y se registran aquí. */
 function Sedes({
   sedes,
@@ -389,6 +523,8 @@ function Sedes({
   sedes: { id: string; nombre: string }[];
   alCrear: () => void;
 }) {
+  // El panel recuerda si se abrió: no debe cerrarse al recargar la lista tras agregar o corregir una sede.
+  const [abierto, setAbierto] = useState(sedes.length === 0);
   const [nombre, setNombre] = useState('');
   const [direccion, setDireccion] = useState('');
   const m = useMutacion();
@@ -411,7 +547,8 @@ function Sedes({
   return (
     <details
       className="rounded-lg border border-borde bg-white p-4 shadow-sm"
-      open={sedes.length === 0}
+      open={abierto}
+      onToggle={(e) => setAbierto(e.currentTarget.open)}
     >
       <summary className="cursor-pointer font-titular text-lg font-bold uppercase">
         Sedes ({sedes.length})
@@ -423,9 +560,7 @@ function Sedes({
           </li>
         )}
         {sedes.map((s) => (
-          <li key={s.id} className="rounded-full bg-gris px-3 py-1">
-            {s.nombre}
-          </li>
+          <FilaSede key={s.id} sede={s} alCambiar={alCrear} />
         ))}
       </ul>
       <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">

@@ -68,6 +68,51 @@ export function programacionEnMemoria(
     async sedes() {
       return s.sedes;
     },
+    async actualizarSede(id, cambios, e) {
+      if (cambios.nombre && s.sedes.some((y) => y.nombre === cambios.nombre && y.id !== id))
+        throw new ErrorConflicto('sede');
+      const x = s.sedes.find((y) => y.id === id);
+      if (x && cambios.nombre) x.nombre = cambios.nombre;
+      registrar(e);
+    },
+    async usosDeSede(id) {
+      return [...encuentros.values()].filter((x) => x.sedeId === id).length;
+    },
+    async eliminarSede(id, e) {
+      s.sedes.splice(
+        s.sedes.findIndex((y) => y.id === id),
+        1,
+      );
+      registrar(e);
+    },
+    async sorteoDe(competenciaId) {
+      const x = sorteos.get(competenciaId);
+      return x
+        ? { ...x, numeroGrupos: grupos.filter((g) => g.competenciaId === competenciaId).length }
+        : null;
+    },
+    async resultadosEnGrupos(competenciaId) {
+      const ids = new Set(
+        [...encuentros.values()]
+          .filter((x) => x.competenciaId === competenciaId && x.fase === 'GRUPOS')
+          .map((x) => x.id),
+      );
+      return [...resultados.values()].filter((r) => ids.has(r.encuentroId)).length;
+    },
+    async anularSorteo(competenciaId, e) {
+      let n = 0;
+      for (const [k, x] of encuentros) {
+        if (x.competenciaId === competenciaId && x.fase === 'GRUPOS') {
+          encuentros.delete(k);
+          n++;
+        }
+      }
+      for (let i = grupos.length - 1; i >= 0; i--)
+        if (grupos[i]!.competenciaId === competenciaId) grupos.splice(i, 1);
+      sorteos.delete(competenciaId);
+      registrar(e);
+      return n;
+    },
     async crearSede(x, e) {
       if (s.sedes.some((y) => y.nombre === x.nombre)) throw new ErrorConflicto('sede');
       s.sedes.push({ id: x.id, nombre: x.nombre });
@@ -346,6 +391,12 @@ export function programacionEnMemoria(
         throw new ErrorConflicto('llave');
       llavesMem.set(l.id, l);
       for (const c of cs) cruces.set(c.id, { ...c, llaveId: l.id });
+      registrar(e);
+    },
+    async anular(llaveId, encuentroIds, e) {
+      for (const [k, c] of cruces) if (c.llaveId === llaveId) cruces.delete(k);
+      for (const id of encuentroIds) encuentros.delete(id);
+      llavesMem.delete(llaveId);
       registrar(e);
     },
     async aplicar(cambios, e) {

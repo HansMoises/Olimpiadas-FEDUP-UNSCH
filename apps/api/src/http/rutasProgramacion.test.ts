@@ -262,3 +262,72 @@ describe('Sedes (Sprint 13, PV-06)', () => {
     expect(lista.map((s) => s.nombre)).toContain('Coliseo Universitario');
   });
 });
+
+describe('Correcciones de configuración (observaciones del solicitante, 2026-12-10)', () => {
+  it('editar y eliminar una sede; no se elimina si tiene partidos', async () => {
+    const { pedir, mem } = montar();
+    const nueva = (await (
+      await pedir('POST', '/admin/sedes', {
+        nombre: 'Colisio mal escrito',
+        direccion: null,
+        motivo: 'Alta',
+      })
+    ).json()) as { id: string };
+    const r = await pedir('PATCH', `/admin/sedes/${nueva.id}`, {
+      nombre: 'Coliseo Universitario',
+      motivo: 'Corregir nombre',
+    });
+    expect(await r.json()).toMatchObject({ nombre: 'Coliseo Universitario' });
+    expect(
+      (await pedir('PATCH', `/admin/sedes/${nueva.id}`, { nombre: 'Sede A', motivo: 'Duplicada' }))
+        .status,
+    ).toBe(409);
+    expect((await pedir('DELETE', `/admin/sedes/${nueva.id}`, { motivo: 'Sobra' })).status).toBe(
+      200,
+    );
+
+    await sortear(pedir);
+    const fx = (await (await pedir('GET', '/admin/competencias/cmp-futsal-v/fixture')).json()) as {
+      encuentros: { id: string }[];
+    };
+    await pedir('PATCH', `/admin/encuentros/${fx.encuentros[0]!.id}/programacion`, {
+      sedeId: 'sede-a',
+      inicioLima: '2027-05-10T09:00',
+      duracionMin: 60,
+      motivo: 'Prog',
+    });
+    const enUso = await pedir('DELETE', '/admin/sedes/sede-a', { motivo: 'Intento' });
+    expect(enUso.status).toBe(409);
+    expect(await enUso.json()).toMatchObject({ error: 'sede_en_uso' });
+    expect(mem.auditoria.map((a) => a.accion)).toEqual(
+      expect.arrayContaining(['SEDE_ACTUALIZADA', 'SEDE_ELIMINADA']),
+    );
+  });
+
+  it('anular el sorteo (auditado con la semilla anterior) y repetirlo con otro número de grupos', async () => {
+    const { pedir, mem } = montar();
+    await sortear(pedir);
+    expect((await pedir('DELETE', '/admin/competencias/cmp-futsal-v/sorteo', {})).status).toBe(400);
+    const r = await pedir('DELETE', '/admin/competencias/cmp-futsal-v/sorteo', {
+      motivo: 'Eran 3 grupos, no 2',
+    });
+    expect(await r.json()).toMatchObject({ anulado: true, encuentrosEliminados: 6 });
+    const vacio = (await (
+      await pedir('GET', '/admin/competencias/cmp-futsal-v/fixture')
+    ).json()) as { sorteo: unknown; encuentros: unknown[] };
+    expect(vacio).toMatchObject({ sorteo: null, encuentros: [] });
+    const auditoria = mem.auditoria.find((a) => a.accion === 'SORTEO_ANULADO')!;
+    expect(JSON.stringify(auditoria.antes)).toContain('acta-2027-001');
+
+    const otro = await pedir('POST', '/admin/competencias/cmp-futsal-v/sorteo', {
+      numeroGrupos: 3,
+      semilla: 'acta-2027-002',
+      motivo: 'Sorteo corregido',
+    });
+    expect(otro.status).toBe(201);
+    const fx = (await (await pedir('GET', '/admin/competencias/cmp-futsal-v/fixture')).json()) as {
+      grupos: unknown[];
+    };
+    expect(fx.grupos).toHaveLength(3);
+  });
+});

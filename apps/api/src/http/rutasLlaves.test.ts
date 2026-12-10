@@ -451,3 +451,55 @@ describe('Correcciones (CA4) y tablas (CA5)', () => {
     expect(datos.llaves[0]!.campeonId).toBe('a');
   });
 });
+
+describe('Anular llave', () => {
+  it('se anula y se rehace si no hay resultados; con resultados, no', async () => {
+    const t = montar();
+    const { s1 } = await preparar(t);
+    // Con un resultado registrado (aunque esté pendiente), la llave queda protegida.
+    await t.pedir(
+      'POST',
+      `/encuentros/${s1}/resultados`,
+      { parciales: [[1, 0]], enviar: true },
+      'reg',
+    );
+    const bloqueo = await t.pedir(
+      'DELETE',
+      '/competencias/cmp/llave',
+      { motivo: 'Intento' },
+      'org',
+    );
+    expect(bloqueo.status).toBe(409);
+
+    const u = montar();
+    await preparar(u);
+    const r = await u.pedir(
+      'DELETE',
+      '/competencias/cmp/llave',
+      { motivo: 'Cruces equivocados' },
+      'org',
+    );
+    expect(await r.json()).toMatchObject({ anulada: true, encuentrosEliminados: 2 });
+    expect(
+      LlaveAdminSchema.parse(
+        await (await u.pedir('GET', '/competencias/cmp/llave', undefined, 'org')).json(),
+      ).llave,
+    ).toBeNull();
+    const fx = FixtureSchema.parse(
+      await (await u.pedir('GET', '/competencias/cmp/fixture', undefined, 'org')).json(),
+    );
+    expect(fx.encuentros).toHaveLength(0);
+    const otra = await u.pedir(
+      'POST',
+      '/competencias/cmp/llave',
+      {
+        tamano: 2,
+        tercerPuesto: false,
+        primera: [{ localId: 'a', visitanteId: 'c' }],
+        motivo: 'Llave corregida',
+      },
+      'org',
+    );
+    expect(otra.status).toBe(201);
+  });
+});

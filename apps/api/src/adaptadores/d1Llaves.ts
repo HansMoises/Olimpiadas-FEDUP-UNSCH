@@ -110,6 +110,16 @@ export function llavesD1(db: Db): LlavesRepo {
         ...insertsEscritura(db, e),
       ]);
     },
+    async anular(llaveId, encuentroIds, e) {
+      await lote(db, [
+        ...insertsEscritura(db, e),
+        db.delete(llaveCruce).where(eq(llaveCruce.llaveId, llaveId)),
+        ...(encuentroIds.length
+          ? [db.delete(encuentro).where(inArray(encuentro.id, encuentroIds))]
+          : []),
+        db.delete(llave).where(eq(llave.id, llaveId)),
+      ]);
+    },
     async aplicar(cambios, e) {
       await lote(db, [
         ...insertsEscritura(db, e),

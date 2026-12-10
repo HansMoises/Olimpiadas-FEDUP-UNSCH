@@ -380,3 +380,24 @@ describe('Corrección versionada (CA6) e idempotencia (CA7)', () => {
     expect(mem.auditoria.filter((a) => a.accion === 'RESULTADO_ENVIADO')).toHaveLength(1);
   });
 });
+
+describe('Anulación de sorteo con resultados', () => {
+  it('no se anula si un partido de grupos ya tiene resultado registrado', async () => {
+    const { pedir } = montar();
+    const [e] = await preparar(pedir, 'cmp-futsal');
+    await pedir(
+      'POST',
+      `/encuentros/${e!.id}/resultados`,
+      { parciales: [[1, 0]], enviar: true },
+      'reg',
+    );
+    const r = await pedir(
+      'DELETE',
+      '/competencias/cmp-futsal/sorteo',
+      { motivo: 'Intento tardío' },
+      'org',
+    );
+    expect(r.status).toBe(409);
+    expect(await r.json()).toMatchObject({ error: 'con_resultados' });
+  });
+});
