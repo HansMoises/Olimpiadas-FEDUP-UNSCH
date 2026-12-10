@@ -3,9 +3,21 @@ import { OperacionSchema } from '@unsch/contracts';
 import { LIMITES_FREE, medir, rangoDiaLima } from '../aplicacion/operacion';
 import { fechaLima } from '../aplicacion/utilidades';
 import { exigir } from './middlewares';
+import { auditarRespaldo, respaldarD1, ultimoRespaldo } from '../adaptadores/respaldo';
 import type { Contexto, Dependencias } from './tipos';
 
 /** Panel operativo (RF-035): publicación, actividad del día y consumo de cuotas de la cuenta. */
+const bucketDe = (c: { env: Env }) =>
+  (c.env as unknown as { RESPALDOS?: R2Bucket }).RESPALDOS ?? null;
+async function leerUltimo(c: { env: Env }) {
+  const b = bucketDe(c);
+  if (!b) return null;
+  const u = await ultimoRespaldo(b).catch(() => null);
+  return u
+    ? { clave: u.clave, creadoEn: u.creadoEn, tablas: u.tablas, filas: u.filas, bytes: u.bytes }
+    : null;
+}
+
 export function rutasOperacion(deps: Dependencias) {
   const app = new Hono<Contexto>();
 
@@ -54,8 +66,23 @@ export function rutasOperacion(deps: Dependencias) {
         },
         cuotas,
         motivoSinCuotas,
+        respaldo: await leerUltimo(c),
       }),
     );
+  });
+
+  /** Respaldo inmediato (p. ej. antes de una operación delicada). Solo el administrador. */
+  app.post('/respaldos', exigir('usuario.gestionar'), async (c) => {
+    const bucket = bucketDe(c);
+    if (!bucket)
+      return c.json(
+        { error: 'sin_bucket_respaldos', mensaje: 'Este entorno no tiene bucket de respaldos.' },
+        503,
+      );
+    const ahora = deps.ahora();
+    const info = await respaldarD1(c.env.DB, bucket, ahora);
+    await auditarRespaldo(c.env.DB, info, c.var.usuario.id, ahora);
+    return c.json(info, 201);
   });
 
   return app;

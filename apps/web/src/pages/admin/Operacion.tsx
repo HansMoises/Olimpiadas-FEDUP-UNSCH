@@ -1,5 +1,9 @@
-import { OperacionSchema, type MedidaCuota } from '@unsch/contracts';
-import { Activity, AlertTriangle, Database, Globe, RefreshCw } from 'lucide-react';
+import { OperacionSchema, type MedidaCuota, type Operacion } from '@unsch/contracts';
+import { z } from 'zod';
+import { enviar } from '../../api/cliente';
+import { useMutacion } from '../../api/useMutacion';
+import { Boton, MensajeError } from '../../components/Formulario';
+import { Activity, AlertTriangle, Database, DatabaseBackup, Globe, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { useApi } from '../../api/useApi';
 import { SinAcceso } from './SinAcceso';
@@ -54,6 +58,56 @@ function Cuota({
         {n(m.uso)} de {n(m.limite)} por día
       </p>
     </article>
+  );
+}
+
+/** Último respaldo diario (bucket privado) y respaldo inmediato (solo administrador). */
+function Respaldo({
+  respaldo,
+  alRespaldar,
+}: {
+  respaldo: Operacion['respaldo'];
+  alRespaldar: () => void;
+}) {
+  const m = useMutacion();
+  const horas = respaldo ? (Date.now() - Date.parse(respaldo.creadoEn)) / 3_600_000 : null;
+  const viejo = horas === null || horas > 26;
+  const respaldar = async () => {
+    if (await m.ejecutar((k) => enviar('POST', '/admin/respaldos', {}, z.unknown(), k)))
+      alRespaldar();
+  };
+  return (
+    <section
+      className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4 shadow-sm ${viejo ? 'border-alerta/60 bg-alerta/10' : 'border-borde bg-white'}`}
+    >
+      <div className="flex min-w-0 items-start gap-3">
+        <DatabaseBackup
+          className={`mt-0.5 size-5 shrink-0 ${viejo ? 'text-dorado-texto' : 'text-exito'}`}
+          aria-hidden="true"
+        />
+        <div className="min-w-0">
+          <p className="font-semibold">Respaldo de la base de datos</p>
+          <p className="text-sm text-grafito/75">
+            {respaldo
+              ? `Último: ${new Date(respaldo.creadoEn).toLocaleString('es-PE', { timeZone: 'America/Lima', dateStyle: 'medium', timeStyle: 'short' })} · ${respaldo.filas} filas en ${respaldo.tablas} tablas.`
+              : 'Aún no hay respaldos en este entorno.'}{' '}
+            Automático cada día a las 19:00 (hora de Lima); se conservan 30 días en un
+            almacenamiento privado.
+          </p>
+          {viejo && respaldo && (
+            <p className="text-xs font-semibold text-dorado-texto">
+              El último respaldo tiene más de un día: revisa la tarea programada.
+            </p>
+          )}
+        </div>
+      </div>
+      <div>
+        <Boton variante="secundario" ocupado={m.ocupado} onClick={respaldar}>
+          Respaldar ahora
+        </Boton>
+        <MensajeError texto={m.error} />
+      </div>
+    </section>
   );
 }
 
@@ -114,6 +168,8 @@ export function Operacion() {
           </article>
         ))}
       </section>
+
+      <Respaldo respaldo={o.respaldo} alRespaldar={() => setV((x) => x + 1)} />
 
       <section className="space-y-3">
         <h2 className="font-titular text-xl font-bold uppercase">

@@ -27,7 +27,14 @@ execFileSync(npm, ['run', 'build', '-w', '@unsch/web'], {
   cwd: raiz,
   stdio: 'inherit',
   shell: process.platform === 'win32',
-  env: { ...process.env, VITE_ENTORNO: entorno },
+  env: {
+    ...process.env,
+    VITE_ENTORNO: entorno,
+    // Producción lee las instantáneas desde el dominio propio de R2 (ADR-002); staging, por el Worker.
+    ...(entorno === 'production'
+      ? { VITE_PUBLICO_BASE: 'https://datos-juegos.mesa-maestra.site' }
+      : {}),
+  },
 });
 
 console.log('▶ Migraciones pendientes');

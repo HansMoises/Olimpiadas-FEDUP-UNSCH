@@ -13,6 +13,10 @@ test('cabeceras de seguridad y CSP sin violaciones en staging', async ({ page })
   page.on('console', (m) => {
     if (/Content Security Policy|Refused to/i.test(m.text())) violaciones.push(m.text());
   });
+  const hosts = new Set<string>();
+  page.on('request', (q) => {
+    if (q.url().includes('manifest.json')) hosts.add(new URL(q.url()).host);
+  });
   const r = await page.goto(`${STAGING}/`);
   const h = r!.headers();
   expect(h['content-security-policy']).toContain("default-src 'self'");
@@ -24,4 +28,7 @@ test('cabeceras de seguridad y CSP sin violaciones en staging', async ({ page })
     await page.waitForLoadState('networkidle');
   }
   expect(violaciones).toEqual([]);
+  // DATOS_HOST (producción): las instantáneas deben leerse del dominio propio de R2, no del Worker.
+  const esperado = process.env['DATOS_HOST'];
+  if (esperado) expect([...hosts]).toContain(esperado);
 });

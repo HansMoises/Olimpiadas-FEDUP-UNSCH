@@ -8,7 +8,23 @@ import { esperaTrasError, intervaloConsulta } from './sondeo';
  * guarda en el navegador para mostrarla al instante y seguir sirviendo sin red (modo degradado, RNF-004).
  * Base provisional `/api/v1/publico` hasta autorizar el dominio propio del bucket R2.
  */
-const BASE = (import.meta.env['VITE_PUBLICO_BASE'] as string | undefined) ?? '/api/v1/publico';
+const RESPALDO = '/api/v1/publico';
+/** Producción: dominio propio de R2 con caché (ADR-002). Si falla, se usa la ruta del Worker como respaldo. */
+const BASE = (import.meta.env['VITE_PUBLICO_BASE'] as string | undefined) ?? RESPALDO;
+
+/** Manifiesto desde la base principal; ante un error de red o del servidor, desde el respaldo. */
+async function pedirManifiesto(edicion: string): Promise<{ r: Response; base: string }> {
+  try {
+    const r = await fetch(`${BASE}/${edicion}/manifest.json`, { cache: 'no-cache' });
+    if (r.ok || r.status === 404 || BASE === RESPALDO) return { r, base: BASE };
+  } catch (e) {
+    if (BASE === RESPALDO) throw e;
+  }
+  return {
+    r: await fetch(`${RESPALDO}/${edicion}/manifest.json`, { cache: 'no-cache' }),
+    base: RESPALDO,
+  };
+}
 
 export type EstadoInstantanea =
   | { tipo: 'cargando' }
@@ -98,7 +114,7 @@ async function consultar(edicion: string) {
   a.enCurso = true;
   const actual = a.estado.tipo === 'listo' ? a.estado.datos : null;
   try {
-    const rm = await fetch(`${BASE}/${edicion}/manifest.json`, { cache: 'no-cache' });
+    const { r: rm, base } = await pedirManifiesto(edicion);
     if (rm.status === 404) {
       fijar(a, { tipo: 'sin_publicar' });
     } else {
@@ -106,7 +122,7 @@ async function consultar(edicion: string) {
       const m = ManifiestoSchema.parse(await rm.json());
       const ahora = new Date();
       if (m.version !== actual?.version) {
-        const rd = await fetch(`${BASE}/${edicion}/${m.archivo}`);
+        const rd = await fetch(`${base}/${edicion}/${m.archivo}`);
         if (!rd.ok) throw new Error(`datos ${rd.status}`);
         const datos = DatosPublicosSchema.parse(await rd.json());
         guardarCopia(edicion, datos, ahora);

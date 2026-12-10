@@ -39,5 +39,16 @@ export const OperacionSchema = z.object({
     })
     .nullable(),
   motivoSinCuotas: z.string().nullable(),
+  /** Último respaldo diario en el bucket privado (Sprint 14); null si no hay bucket o aún no se respaldó. */
+  respaldo: z
+    .object({
+      clave: z.string(),
+      creadoEn: z.iso.datetime(),
+      tablas: z.number().int(),
+      filas: z.number().int(),
+      bytes: z.number().int(),
+    })
+    .nullable()
+    .default(null),
 });
 export type Operacion = z.infer<typeof OperacionSchema>;

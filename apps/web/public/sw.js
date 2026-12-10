@@ -5,11 +5,13 @@
  * - Instantáneas: manifest.json red primero con respaldo; datos.vN.json caché primero (inmutables).
  * - Nunca intercepta /admin, /api/v1/admin ni /cdn-cgi: deben pasar por Cloudflare Access.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
+/** Dominio propio de R2 para las instantáneas de producción (ADR-002). */
+const DATOS = ['datos-juegos.mesa-maestra.site'];
 const SHELL = `unsch-fedup-shell-${VERSION}`;
 const ESTATICOS = `unsch-fedup-estaticos-${VERSION}`;
-const DATOS = `unsch-fedup-datos-${VERSION}`;
-const VIGENTES = [SHELL, ESTATICOS, DATOS];
+const CACHE_DATOS = `unsch-fedup-datos-${VERSION}`;
+const VIGENTES = [SHELL, ESTATICOS, CACHE_DATOS];
 const FUENTES = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', (e) => {
@@ -60,7 +62,7 @@ async function cachePrimero(req, cache) {
 
 /** Conserva solo las 3 instantáneas más recientes. */
 async function recortarDatos() {
-  const c = await caches.open(DATOS);
+  const c = await caches.open(CACHE_DATOS);
   const claves = (await c.keys()).filter((k) => /datos\.v\d+\.json$/.test(k.url));
   const version = (k) => Number(/datos\.v(\d+)\.json$/.exec(k.url)[1]);
   claves.sort((a, b) => version(b) - version(a));
@@ -72,6 +74,14 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
+  const esDatos = DATOS.includes(url.host) || (url.origin === self.location.origin && url.pathname.startsWith('/api/v1/publico/'));
+  if (esDatos) {
+    if (url.pathname.endsWith('/manifest.json')) e.respondWith(redPrimero(req, CACHE_DATOS));
+    else if (/datos\.v\d+\.json$/.test(url.pathname)) {
+      e.respondWith(cachePrimero(req, CACHE_DATOS).then((r) => (e.waitUntil(recortarDatos()), r)));
+    }
+    return;
+  }
   if (url.origin !== self.location.origin) {
     if (FUENTES.includes(url.host)) e.respondWith(cachePrimero(req, ESTATICOS));
     return;
@@ -87,11 +97,5 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(cachePrimero(req, ESTATICOS));
     return;
   }
-  if (url.pathname.startsWith('/api/v1/publico/')) {
-    if (url.pathname.endsWith('/manifest.json')) {
-      e.respondWith(redPrimero(req, DATOS));
-    } else if (/datos\.v\d+\.json$/.test(url.pathname)) {
-      e.respondWith(cachePrimero(req, DATOS).then((r) => (e.waitUntil(recortarDatos()), r)));
-    }
-  }
+
 });

@@ -20,7 +20,10 @@
     },
   ],
   // R2 simulado en local (wrangler dev); no crea nada en la cuenta.
-  "r2_buckets": [{ "binding": "INSTANTANEAS", "bucket_name": "unsch-fedup-snapshots-local" }],
+  "r2_buckets": [
+    { "binding": "INSTANTANEAS", "bucket_name": "unsch-fedup-snapshots-local" },
+    { "binding": "RESPALDOS", "bucket_name": "unsch-fedup-respaldos-local" },
+  ],
   "env": {
     // Staging en workers.dev (sin dominio propio ni cambios de DNS). Autorizado 2026-12-09.
     "staging": {
@@ -49,7 +52,11 @@
           "migrations_dir": "../../packages/database/migrations",
         },
       ],
-      "r2_buckets": [{ "binding": "INSTANTANEAS", "bucket_name": "unsch-fedup-snapshots-staging" }],
+      "r2_buckets": [
+        { "binding": "INSTANTANEAS", "bucket_name": "unsch-fedup-snapshots-staging" },
+        // Respaldos de D1 (privado, sin dominio). En staging solo a pedido: sin cron.
+        { "binding": "RESPALDOS", "bucket_name": "unsch-fedup-respaldos-staging" },
+      ],
     },
     // Producción en juegos.mesa-maestra.site (autorizado 2026-12-10). El dominio propio crea UN registro nuevo
     // en la zona (no modifica los existentes). Sin workers.dev: una sola dirección pública. Sin datos demo (RN-026).
@@ -77,7 +84,13 @@
           "migrations_dir": "../../packages/database/migrations",
         },
       ],
-      "r2_buckets": [{ "binding": "INSTANTANEAS", "bucket_name": "unsch-fedup-snapshots-prod" }],
+      "r2_buckets": [
+        { "binding": "INSTANTANEAS", "bucket_name": "unsch-fedup-snapshots-prod" },
+        // Respaldos diarios de D1 (privado, sin dominio; contiene datos personales). 30 días.
+        { "binding": "RESPALDOS", "bucket_name": "unsch-fedup-respaldos-prod" },
+      ],
+      // Respaldo diario a las 00:00 UTC (19:00 Lima), cuando se reinician las cuotas.
+      "triggers": { "crons": ["0 0 * * *"] },
     },
   },
 }

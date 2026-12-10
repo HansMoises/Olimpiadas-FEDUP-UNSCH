@@ -51,6 +51,19 @@ prueba('lectura pública: manifiesto publicado o 404 si aún no hay publicación
   const r = await get('/api/v1/publico/ed-2027/manifest.json');
   esperar(r.status === 200 || r.status === 404, `estado ${r.status}`);
 });
+if (entorno === 'production') {
+  prueba('datos públicos desde R2 (dominio propio, CORS solo para el sitio)', async () => {
+    const r = await fetch('https://datos-juegos.mesa-maestra.site/ed-2027/manifest.json', {
+      headers: { Origin: base },
+    });
+    esperar(r.status === 200 || r.status === 404, `estado ${r.status}`);
+    esperar(r.headers.get('access-control-allow-origin') === base, 'CORS no permite el sitio');
+    const ajeno = await fetch('https://datos-juegos.mesa-maestra.site/ed-2027/manifest.json', {
+      headers: { Origin: 'https://ejemplo.com' },
+    });
+    esperar(!ajeno.headers.get('access-control-allow-origin'), 'CORS abierto a otros orígenes');
+  });
+}
 prueba('PWA: sw.js y manifiesto web', async () => {
   esperar((await get('/sw.js')).headers.get('cache-control') === 'no-cache', 'sw.js sin no-cache');
   esperar((await get('/manifest.webmanifest')).status === 200, 'sin manifiesto web');
