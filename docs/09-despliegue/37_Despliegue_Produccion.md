@@ -31,10 +31,10 @@ node scripts/humo.mjs https://juegos.mesa-maestra.site production
 
 ## Durante los juegos
 - **Congelamiento:** no desplegar código el último día (finales y clausura) salvo una corrección crítica aprobada.
-- **Respaldo diario** al cierre de la jornada (doc 36) y revisión de Panel → Operación (semáforos de cuota).
+- **Respaldo diario automático** (cron 19:00 Lima, bucket privado, 30 días; doc 36). Revisar a diario Panel → Operación: tarjeta de respaldo y semáforos de cuota.
+- **Datos públicos:** el sitio lee las instantáneas de `https://datos-juegos.mesa-maestra.site` (R2 con dominio propio, CORS solo para `juegos.mesa-maestra.site`); si ese dominio falla, el cliente cae a `/api/v1/publico` (ruta del Worker).
 - **Accesos:** cada cuenta nueva se crea en Panel → Usuarios **y** se agrega su correo a la política de Access de producción (Zero Trust → Access → Applications → «UNSCH FEDUP - panel (produccion)» → Policies).
 
 ## Pendientes antes de difundir
 - Fecha oficial de inauguración (PV-01), sedes (PV-06), reglamentos y fórmula de puntaje (PV-02/03/04), logos vectoriales (PV-07/08) y texto del consentimiento (PV-11).
 - Token de analíticas en producción (opcional): `npx wrangler secret put CF_ANALYTICS_TOKEN --env production` con el mismo token de solo lectura.
-- Prueba de carga con k6 (pendiente de autorizar la instalación).

@@ -242,3 +242,14 @@ Decisiones del solicitante: dominio `juegos.mesa-maestra.site`; crear recursos y
 - **Llave (preventivo, mismo caso):** **«Anular llave»** (`DELETE /admin/competencias/{id}/llave`), protegida si hay resultados y auditada con los cruces originales.
 - **Verificado:** 158 pruebas unitarias y de integración (incluidos los bloqueos por uso o por resultados) y 31 E2E (nueva prueba que reproduce ambas observaciones desde la interfaz).
 
+
+## Sprint 14 — Preparación para la operación durante el evento (2026-12-10, autorizado)
+Autorizado por el solicitante: (a) dominio propio de R2 para datos públicos + UNA regla de caché limitada a ese nombre; (b) respaldos diarios automáticos en Cloudflare; (c) instalar k6 y probar carga en staging.
+
+- [x] **Datos públicos desde R2:** `datos-juegos.mesa-maestra.site` conectado a `unsch-fedup-snapshots-prod` (TLS ≥ 1.2). DNS de `mesa-maestra.site`: 10 → 11 registros (solo se agregó `datos-juegos`; nada ajeno se tocó). CORS del bucket: solo `GET/HEAD` desde `https://juegos.mesa-maestra.site`.
+- [x] Web de producción construida con `VITE_PUBLICO_BASE` = dominio de datos; si falla, cae a `/api/v1/publico`. CSP `connect-src` y service worker (v2) actualizados. Verificado en producción con Playwright: el manifiesto se pide a `datos-juegos.mesa-maestra.site`.
+- [x] Hallazgo: la zona compartida `mesa-maestra.site` inyecta scripts de Cloudflare (detección de bots y beacon de Web Analytics). La CSP los bloquea sin efecto en el sitio; no se modificó la configuración de la zona (es de Mesa Maestra). La verificación de entorno los tolera solo cuando la inyección está presente.
+- [ ] **Regla de caché** para `datos-juegos.mesa-maestra.site` (sin ella R2 responde `DYNAMIC`: el JSON no se cachea por defecto). El CLI `cf` no gestiona rulesets de zona: se crea desde el panel de Cloudflare.
+- [x] **Respaldos automáticos:** cron diario en producción, buckets privados `unsch-fedup-respaldos-{prod,staging}`, 30 días, «Respaldar ahora» (ADMIN) y tarjeta en Operación. Restauración desde R2 verificada en local: 29/29 tablas (doc 36).
+- [ ] **k6** en staging.
+- Pruebas: 158 unitarias/integración, 31 E2E (1 omitida), humo staging 11/11 y producción 12/12.
