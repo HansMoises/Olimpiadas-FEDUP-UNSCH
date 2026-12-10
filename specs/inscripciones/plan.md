@@ -1,0 +1,2 @@
+# Plan — Sprint 11
+11A: puerto y adaptadores de usuarios → rutas (lista y alta) → página «Usuarios». 11B: dominio (elegibilidad y etiqueta pública) → migración 0009 (`deportista`, `inscripcion`, `participante.deportista_id`) → contratos → puertos y adaptadores → rutas con alcance de escuela → páginas «Deportistas» (delegado) e «Inscripciones» (aprobación) → integración con hojas individuales y la instantánea → pruebas → staging.

@@ -155,6 +155,11 @@ function NuevaHoja({
   );
 }
 
+interface FilaEntrada {
+  escuelaId: string;
+  deportistaId: string;
+}
+
 function Entradas({
   h,
   datos,
@@ -165,13 +170,25 @@ function Entradas({
   alGuardar: () => void;
 }) {
   const combate = datos.prueba.formato === 'COMBATE';
-  const [filas, setFilas] = useState<string[]>(() =>
-    h.entradas.length ? h.entradas.map((e) => e.escuelaId) : combate ? ['', ''] : ['', '', ''],
+  const vacia = (): FilaEntrada => ({ escuelaId: '', deportistaId: '' });
+  const [filas, setFilas] = useState<FilaEntrada[]>(() =>
+    h.entradas.length
+      ? h.entradas.map((e) => ({ escuelaId: e.escuelaId, deportistaId: '' }))
+      : combate
+        ? [vacia(), vacia()]
+        : [vacia(), vacia(), vacia()],
   );
   const m = useMutacion();
+  const cambiar = (i: number, p: Partial<FilaEntrada>) =>
+    setFilas((f) => f.map((x, k) => (k === i ? { ...x, ...p } : x)));
+  const elegidos = new Set(filas.map((f) => f.deportistaId).filter(Boolean));
   const guardar = async () => {
     const entradas = filas
-      .map((escuelaId, i) => ({ escuelaId, carril: i + 1 }))
+      .map((f, i) => ({
+        escuelaId: f.escuelaId,
+        carril: i + 1,
+        deportistaId: f.deportistaId || null,
+      }))
       .filter((e) => e.escuelaId);
     if (
       await m.ejecutar((k) =>
@@ -189,53 +206,83 @@ function Entradas({
   return (
     <div className="mt-3 space-y-2">
       <p className="text-xs text-grafito/70">
-        Elige la escuela de cada {combate ? 'esquina' : 'carril'}. Se asigna un «Deportista
-        demostrativo» por escuela: los nombres reales llegarán con las inscripciones.
+        Elige la escuela de cada {combate ? 'esquina' : 'carril'} y, si ya tiene inscritos
+        aprobados, el deportista. Sin deportista se usa un participante demostrativo. El nombre solo
+        se publica con consentimiento.
       </p>
-      <div className="flex flex-wrap gap-2">
-        {filas.map((v, i) => (
-          <label key={i} className="flex items-center gap-1 text-xs font-semibold">
-            {combate ? (i === 0 ? 'Rojo' : 'Azul') : `Carril ${i + 1}`}
-            <select
-              className={`${claseCampo} w-52`}
-              value={v}
-              onChange={(e) => setFilas((f) => f.map((x, k) => (k === i ? e.target.value : x)))}
-            >
-              <option value="">—</option>
-              {datos.escuelas.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.nombre}
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
-        {!combate && (
-          <>
-            <button
-              type="button"
-              aria-label="Quitar carril"
-              className="grid size-11 place-items-center rounded-lg border border-borde"
-              onClick={() => setFilas((f) => (f.length > 1 ? f.slice(0, -1) : f))}
-            >
-              <Minus className="size-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              aria-label="Agregar carril"
-              className="grid size-11 place-items-center rounded-lg border border-borde"
-              onClick={() => setFilas((f) => (f.length < 20 ? [...f, ''] : f))}
-            >
-              <Plus className="size-4" aria-hidden="true" />
-            </button>
-          </>
-        )}
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        {filas.map((f, i) => {
+          const inscritos = datos.inscritos.filter((x) => x.escuelaId === f.escuelaId);
+          return (
+            <fieldset key={i} className="space-y-1 rounded-lg bg-gris p-2">
+              <legend className="px-1 text-xs font-semibold">
+                {combate ? (i === 0 ? 'Rojo' : 'Azul') : `Carril ${i + 1}`}
+              </legend>
+              <select
+                aria-label={`Escuela, ${combate ? (i === 0 ? 'rojo' : 'azul') : `carril ${i + 1}`}`}
+                className={`${claseCampo} w-full`}
+                value={f.escuelaId}
+                onChange={(e) => cambiar(i, { escuelaId: e.target.value, deportistaId: '' })}
+              >
+                <option value="">— Escuela —</option>
+                {datos.escuelas.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.nombre}
+                  </option>
+                ))}
+              </select>
+              {f.escuelaId && (
+                <select
+                  aria-label={`Deportista, ${combate ? (i === 0 ? 'rojo' : 'azul') : `carril ${i + 1}`}`}
+                  className={`${claseCampo} w-full`}
+                  value={f.deportistaId}
+                  onChange={(e) => cambiar(i, { deportistaId: e.target.value })}
+                >
+                  <option value="">
+                    {inscritos.length
+                      ? 'Participante demostrativo'
+                      : 'Sin inscritos aprobados (demostrativo)'}
+                  </option>
+                  {inscritos.map((x) => (
+                    <option
+                      key={x.deportistaId}
+                      value={x.deportistaId}
+                      disabled={elegidos.has(x.deportistaId) && f.deportistaId !== x.deportistaId}
+                    >
+                      {x.nombre}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </fieldset>
+          );
+        })}
       </div>
+      {!combate && (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            aria-label="Quitar carril"
+            className="grid size-11 place-items-center rounded-lg border border-borde"
+            onClick={() => setFilas((f) => (f.length > 1 ? f.slice(0, -1) : f))}
+          >
+            <Minus className="size-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            aria-label="Agregar carril"
+            className="grid size-11 place-items-center rounded-lg border border-borde"
+            onClick={() => setFilas((f) => (f.length < 20 ? [...f, vacia()] : f))}
+          >
+            <Plus className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
       <MensajeError texto={m.error} />
       <Boton
         variante="secundario"
         ocupado={m.ocupado}
-        disabled={filas.filter(Boolean).length === 0}
+        disabled={filas.every((f) => !f.escuelaId)}
         onClick={guardar}
       >
         Guardar participantes

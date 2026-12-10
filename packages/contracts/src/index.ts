@@ -9,3 +9,4 @@ export * from './llaves';
 export * from './clasificacion';
 export * from './reportes';
 export * from './operacion';
+export * from './inscripciones';

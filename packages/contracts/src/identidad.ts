@@ -69,3 +69,23 @@ export const PaginaAuditoriaSchema = z.object({
 export type PaginaAuditoria = z.infer<typeof PaginaAuditoriaSchema>;
 
 export const ErrorSchema = z.object({ error: z.string(), mensaje: z.string().optional() });
+
+/** `GET /api/v1/admin/usuarios` (HU-011). */
+export const UsuarioAdminSchema = z.object({
+  id: z.string(),
+  correo: z.email(),
+  nombre: z.string().nullable(),
+  activo: z.boolean(),
+  asignaciones: z.array(AsignacionSchema),
+});
+export type UsuarioAdmin = z.infer<typeof UsuarioAdminSchema>;
+
+/** `POST /api/v1/admin/usuarios`: crea la cuenta con su primer rol. */
+export const CrearUsuarioSchema = z.object({
+  // Se normaliza antes de validar: los correos suelen pegarse con espacios o mayúsculas.
+  correo: z.string().trim().toLowerCase().pipe(z.email().max(120)),
+  nombre: z.string().trim().min(2).max(120).nullable().default(null),
+  rol: z.enum(ROLES),
+  alcance: AlcanceSchema,
+  motivo: z.string().trim().min(3).max(500),
+});

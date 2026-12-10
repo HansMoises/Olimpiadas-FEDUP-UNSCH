@@ -14,6 +14,8 @@ import type {
   ReglaPublica,
 } from '@unsch/contracts';
 import type {
+  EstadoInscripcion,
+  RamaDeportista,
   BronceSinTercer,
   EstadoResultado,
   Fase,
@@ -93,6 +95,14 @@ export interface IdentidadRepo {
     escritura: Escritura,
   ): Promise<void>;
   revocarRol(id: string, por: string, en: string, escritura: Escritura): Promise<void>;
+  /** Usuarios con sus asignaciones vigentes (HU-011). */
+  usuarios(): Promise<(Usuario & { asignaciones: AsignacionGuardada[] })[]>;
+  /** Crea la cuenta y su primer rol en un solo lote; ErrorConflicto si el correo ya existe. */
+  crearUsuario(
+    u: Usuario & { creadoEn: string },
+    asignacion: AsignacionGuardada & { otorgadaPor: string; otorgadaEn: string },
+    escritura: Escritura,
+  ): Promise<void>;
 }
 
 export interface AuditoriaRepo {
@@ -269,6 +279,8 @@ export interface ProgramacionRepo {
 export interface AlmacenInstantaneas {
   guardar(clave: string, cuerpo: string, cacheControl: string): Promise<void>;
   leer(clave: string): Promise<{ cuerpo: ReadableStream | string; etag: string } | null>;
+  /** Borra `datos.vN.json` anteriores a la versión vigente (retiro de consentimiento, Ley 29733). Devuelve cuántos. */
+  eliminarAnteriores?(edicionId: string, versionVigente: number): Promise<number>;
 }
 
 /** Lo que el adaptador entrega para construir la instantánea; las tablas se calculan en la aplicación. */
@@ -373,14 +385,22 @@ export interface IndividualesRepo {
   prueba(pruebaId: string): Promise<PruebaContexto | null>;
   /** Escuelas activas (las escuelas no dependen de la edición). */
   escuelas(): Promise<{ id: string; nombre: string }[]>;
-  participantes(edicionId: string): Promise<{ id: string; escuelaId: string; etiqueta: string }[]>;
+  participantes(
+    edicionId: string,
+  ): Promise<{ id: string; escuelaId: string; etiqueta: string; deportistaId?: string | null }[]>;
   hojas(pruebaId: string): Promise<HojaConEntradas[]>;
   hoja(hojaId: string): Promise<(HojaConEntradas & { prueba: PruebaContexto }) | null>;
   crearHoja(h: HojaGuardada, escritura: Escritura): Promise<void>;
   /** Reemplaza las entradas de la hoja y crea los participantes demostrativos nuevos (atómico). */
   fijarEntradas(
     hojaId: string,
-    nuevos: { id: string; edicionId: string; escuelaId: string; etiqueta: string }[],
+    nuevos: {
+      id: string;
+      edicionId: string;
+      escuelaId: string;
+      etiqueta: string;
+      deportistaId?: string | null;
+    }[],
     entradas: { participanteId: string; carril: number }[],
     escritura: Escritura,
   ): Promise<void>;
@@ -499,8 +519,107 @@ export interface ClasificacionRepo {
   aprobar(id: string, por: string, en: string, escritura: Escritura): Promise<void>;
 }
 
+// ── Deportistas e inscripciones (Sprint 11, ADR-012) ────────────────────────
+
+export interface DeportistaGuardado {
+  id: string;
+  edicionId: string;
+  escuelaId: string;
+  codigoMatricula: string | null;
+  nombres: string;
+  apellidos: string;
+  rama: RamaDeportista;
+  consientePublicar: boolean;
+  consentimientoEn: string | null;
+  anonimizadoEn: string | null;
+}
+
+export interface InscripcionGuardada {
+  id: string;
+  deportistaId: string;
+  competenciaId: string;
+  estado: EstadoInscripcion;
+  motivo: string | null;
+}
+
+export type DeportistaConInscripciones = DeportistaGuardado & {
+  inscripciones: InscripcionGuardada[];
+};
+
+export interface InscripcionesRepo {
+  deportistas(edicionId: string, escuelaId: string | null): Promise<DeportistaConInscripciones[]>;
+  deportista(id: string): Promise<DeportistaConInscripciones | null>;
+  /** ErrorConflicto si el código de matrícula ya existe en la edición (RN-007). */
+  crearDeportista(
+    d: DeportistaGuardado & {
+      creadoPor: string;
+      creadoEn: string;
+      consentimientoPor: string | null;
+    },
+    escritura: Escritura,
+  ): Promise<void>;
+  actualizarDeportista(
+    id: string,
+    cambios: Partial<
+      Pick<DeportistaGuardado, 'codigoMatricula' | 'nombres' | 'apellidos' | 'rama'>
+    >,
+    escritura: Escritura,
+  ): Promise<void>;
+  fijarConsentimiento(
+    id: string,
+    valor: boolean,
+    por: string,
+    en: string,
+    escritura: Escritura,
+  ): Promise<void>;
+  competencia(id: string): Promise<{
+    id: string;
+    edicionId: string;
+    rama: string;
+    nombre: string;
+    edicionEstado: EstadoEdicion;
+  } | null>;
+  /** ErrorConflicto si ya existe la inscripción en esa competencia (RN-010). */
+  inscribir(
+    i: InscripcionGuardada & { solicitadaPor: string; solicitadaEn: string },
+    escritura: Escritura,
+  ): Promise<void>;
+  inscripcion(id: string): Promise<(InscripcionGuardada & { escuelaId: string }) | null>;
+  resolver(
+    id: string,
+    estado: 'APROBADA' | 'RECHAZADA',
+    motivo: string | null,
+    por: string,
+    en: string,
+    escritura: Escritura,
+  ): Promise<void>;
+  retirar(id: string, escritura: Escritura): Promise<void>;
+  pendientes(edicionId: string): Promise<
+    {
+      id: string;
+      competenciaId: string;
+      competencia: string;
+      deportistaId: string;
+      nombres: string;
+      apellidos: string;
+      escuelaId: string;
+      rama: RamaDeportista;
+      solicitadaEn: string;
+    }[]
+  >;
+  /** ¿Está vinculado a algún participante de hojas individuales? (entonces se anonimiza en vez de borrar). */
+  tieneParticipaciones(deportistaId: string): Promise<boolean>;
+  eliminar(id: string, escritura: Escritura): Promise<void>;
+  anonimizar(id: string, en: string, escritura: Escritura): Promise<void>;
+  aprobados(
+    competenciaId: string,
+  ): Promise<{ deportistaId: string; escuelaId: string; nombres: string; apellidos: string }[]>;
+  participanteDe(deportistaId: string): Promise<string | null>;
+}
+
 export interface Repos {
   catalogo: CatalogoRepo;
+  inscripciones: InscripcionesRepo;
   clasificacion: ClasificacionRepo;
   llaves: LlavesRepo;
   individuales: IndividualesRepo;

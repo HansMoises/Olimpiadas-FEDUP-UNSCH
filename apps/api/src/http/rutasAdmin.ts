@@ -1,5 +1,7 @@
 import { Hono, type Context } from 'hono';
 import {
+  CrearUsuarioSchema,
+  UsuarioAdminSchema,
   AsignarRolSchema,
   PaginaAuditoriaSchema,
   PanelSchema,
@@ -18,6 +20,7 @@ import { rutasLlaves } from './rutasLlaves';
 import { rutasClasificacion } from './rutasClasificacion';
 import { rutasReportes } from './rutasReportes';
 import { rutasOperacion } from './rutasOperacion';
+import { rutasInscripciones } from './rutasInscripciones';
 import { exigir, identidad, idempotente } from './middlewares';
 import type { Contexto, Dependencias } from './tipos';
 
@@ -76,6 +79,76 @@ export function rutasAdmin(deps: Dependencias) {
       siguiente: filas.length > limite ? (filas[limite - 1]?.id ?? null) : null,
     };
     return c.json(PaginaAuditoriaSchema.parse(pagina));
+  });
+
+  /** HU-011: usuarios con sus roles vigentes. */
+  app.get('/usuarios', exigir('usuario.gestionar'), async (c) => {
+    const lista = await c.var.repos.identidad.usuarios();
+    return c.json(
+      UsuarioAdminSchema.array().parse(
+        lista.map((u) => ({
+          ...u,
+          asignaciones: u.asignaciones.map(({ id, rol, alcance }) => ({ id, rol, alcance })),
+        })),
+      ),
+    );
+  });
+
+  /** Alta de cuenta con su primer rol (atómico). El correo también debe agregarse a Cloudflare Access. */
+  app.post('/usuarios', exigir('usuario.gestionar'), idempotente(deps), async (c) => {
+    const datos = await leerCuerpo(c, CrearUsuarioSchema);
+    if (!datos) return c.json({ error: 'datos_invalidos' }, 400);
+    if (await c.var.repos.identidad.usuarioPorCorreo(datos.correo)) {
+      return c.json(
+        {
+          error: 'correo_existente',
+          mensaje: 'Ya existe una cuenta con ese correo: asígnale un rol.',
+        },
+        409,
+      );
+    }
+    const ahora = deps.ahora().toISOString();
+    const u = {
+      id: deps.generarId(),
+      correo: datos.correo,
+      nombre: datos.nombre,
+      activo: true,
+      creadoEn: ahora,
+    };
+    const a = {
+      id: deps.generarId(),
+      usuarioId: u.id,
+      rol: datos.rol,
+      alcance: datos.alcance,
+      revocadaEn: null,
+      otorgadaPor: c.var.usuario.id,
+      otorgadaEn: ahora,
+    };
+    const cuerpo = UsuarioAdminSchema.parse({
+      id: u.id,
+      correo: u.correo,
+      nombre: u.nombre,
+      activo: true,
+      asignaciones: [{ id: a.id, rol: a.rol, alcance: a.alcance }],
+    });
+    await c.var.repos.identidad.crearUsuario(
+      u,
+      a,
+      escritura(
+        c,
+        {
+          accion: 'USUARIO_CREADO',
+          entidad: 'usuario',
+          entidadId: u.id,
+          antes: null,
+          despues: { correo: u.correo, rol: a.rol, alcance: a.alcance },
+          motivo: datos.motivo,
+        },
+        201,
+        cuerpo,
+      ),
+    );
+    return c.json(cuerpo, 201);
   });
 
   app.post('/usuarios/:id/roles', exigir('usuario.gestionar'), idempotente(deps), async (c) => {
@@ -166,6 +239,7 @@ export function rutasAdmin(deps: Dependencias) {
   app.route('/', rutasClasificacion(deps));
   app.route('/', rutasReportes(deps));
   app.route('/', rutasOperacion(deps));
+  app.route('/', rutasInscripciones(deps));
 
   return app;
 }

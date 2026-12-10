@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router';
 import {
   CalendarDays,
   ClipboardCheck,
+  ClipboardList,
   FileText,
   Gauge,
   LayoutDashboard,
@@ -13,33 +14,101 @@ import {
   ScrollText,
   Timer,
   Trophy,
+  UserPlus,
   UserRound,
+  Users,
   X,
 } from 'lucide-react';
 import { YoSchema, type Yo } from '@unsch/contracts';
+import { puede, type Asignacion, type Permiso } from '@unsch/domain';
 import { Logos } from '../components/Logos';
 import { useApi } from '../api/useApi';
 import { USUARIO_DEV_CLAVE } from '../api/cliente';
 import { SinAcceso } from '../pages/admin/SinAcceso';
 
-const MENU = [
-  { ruta: '/admin', etiqueta: 'Panel', icono: LayoutDashboard },
-  { ruta: '/admin/escuelas', etiqueta: 'Escuelas', icono: School },
-  { ruta: '/admin/catalogo', etiqueta: 'Catálogo', icono: Library },
-  { ruta: '/admin/programacion', etiqueta: 'Programación', icono: CalendarDays },
-  { ruta: '/admin/resultados', etiqueta: 'Resultados', icono: Trophy },
-  { ruta: '/admin/individuales', etiqueta: 'Individuales', icono: Timer },
-  { ruta: '/admin/validacion', etiqueta: 'Validación', icono: ClipboardCheck },
-  { ruta: '/admin/clasificacion', etiqueta: 'Clasificación', icono: Medal },
-  { ruta: '/admin/reportes', etiqueta: 'Reportes', icono: FileText },
-  { ruta: '/admin/operacion', etiqueta: 'Operación', icono: Gauge },
-  { ruta: '/admin/auditoria', etiqueta: 'Auditoría', icono: ScrollText },
-] as const;
+/** Cada entrada se muestra solo si alguna asignación concede alguno de sus permisos (el backend vuelve a verificar). */
+const MENU: {
+  ruta: string;
+  etiqueta: string;
+  icono: typeof LayoutDashboard;
+  permisos: Permiso[];
+}[] = [
+  { ruta: '/admin', etiqueta: 'Panel', icono: LayoutDashboard, permisos: ['panel.ver'] },
+  {
+    ruta: '/admin/escuelas',
+    etiqueta: 'Escuelas',
+    icono: School,
+    permisos: ['catalogo.gestionar'],
+  },
+  {
+    ruta: '/admin/catalogo',
+    etiqueta: 'Catálogo',
+    icono: Library,
+    permisos: ['catalogo.gestionar'],
+  },
+  {
+    ruta: '/admin/deportistas',
+    etiqueta: 'Deportistas',
+    icono: UserPlus,
+    permisos: ['inscripcion.gestionar'],
+  },
+  {
+    ruta: '/admin/inscripciones',
+    etiqueta: 'Inscripciones',
+    icono: ClipboardList,
+    permisos: ['inscripcion.aprobar'],
+  },
+  {
+    ruta: '/admin/programacion',
+    etiqueta: 'Programación',
+    icono: CalendarDays,
+    permisos: ['programacion.gestionar', 'sorteo.ejecutar'],
+  },
+  {
+    ruta: '/admin/resultados',
+    etiqueta: 'Resultados',
+    icono: Trophy,
+    permisos: ['resultado.registrar'],
+  },
+  {
+    ruta: '/admin/individuales',
+    etiqueta: 'Individuales',
+    icono: Timer,
+    permisos: ['resultado.registrar', 'programacion.gestionar'],
+  },
+  {
+    ruta: '/admin/validacion',
+    etiqueta: 'Validación',
+    icono: ClipboardCheck,
+    permisos: ['resultado.validar'],
+  },
+  {
+    ruta: '/admin/clasificacion',
+    etiqueta: 'Clasificación',
+    icono: Medal,
+    permisos: ['edicion.gestionar', 'usuario.gestionar'],
+  },
+  { ruta: '/admin/reportes', etiqueta: 'Reportes', icono: FileText, permisos: ['reporte.generar'] },
+  {
+    ruta: '/admin/operacion',
+    etiqueta: 'Operación',
+    icono: Gauge,
+    permisos: ['edicion.gestionar', 'programacion.gestionar', 'usuario.gestionar'],
+  },
+  { ruta: '/admin/usuarios', etiqueta: 'Usuarios', icono: Users, permisos: ['usuario.gestionar'] },
+  {
+    ruta: '/admin/auditoria',
+    etiqueta: 'Auditoría',
+    icono: ScrollText,
+    permisos: ['auditoria.ver'],
+  },
+];
 
 const USUARIOS_DEMO = [
   'admin@fedup.demo',
   'registra@fedup.demo',
   'valida@fedup.demo',
+  'delegado@fedup.demo',
   'nuevo@fedup.demo',
 ];
 
@@ -47,10 +116,10 @@ const USUARIOS_DEMO = [
 function SelectorDev({ alCambiar }: { alCambiar: () => void }) {
   if (!import.meta.env.DEV) return null;
   return (
-    <label className="inline-flex items-center gap-2 rounded border border-dashed border-alerta px-2 py-1 text-xs">
+    <label className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-1 rounded border border-dashed border-alerta px-2 py-1 text-xs">
       <span className="font-semibold text-dorado-texto">Usuario de desarrollo</span>
       <select
-        className="bg-transparent"
+        className="min-w-0 max-w-full bg-transparent"
         defaultValue={localStorage.getItem(USUARIO_DEV_CLAVE) ?? ''}
         onChange={(e) => {
           localStorage.setItem(USUARIO_DEV_CLAVE, e.target.value);
@@ -79,27 +148,35 @@ function Identidad({ yo }: { yo: Yo }) {
 }
 
 /** Menú del panel: lateral fijo en escritorio y panel deslizable en celular/tablet. */
-function MenuAdmin({ alNavegar }: { alNavegar?: () => void }) {
+function MenuAdmin({
+  alNavegar,
+  asignaciones,
+}: {
+  alNavegar?: () => void;
+  asignaciones: Asignacion[];
+}) {
   return (
     <nav aria-label="Menú administrativo" className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
-      {MENU.map(({ ruta, etiqueta, icono: Icono }) => (
-        <NavLink
-          key={ruta}
-          to={ruta}
-          end
-          onClick={alNavegar}
-          className={({ isActive }) =>
-            `flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm ${
-              isActive
-                ? 'bg-dorado-suave font-bold text-grafito'
-                : 'text-white/90 hover:bg-white/10'
-            }`
-          }
-        >
-          <Icono className="size-5" aria-hidden="true" />
-          {etiqueta}
-        </NavLink>
-      ))}
+      {MENU.filter((m) => m.permisos.some((p) => puede(asignaciones, p))).map(
+        ({ ruta, etiqueta, icono: Icono }) => (
+          <NavLink
+            key={ruta}
+            to={ruta}
+            end
+            onClick={alNavegar}
+            className={({ isActive }) =>
+              `flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm ${
+                isActive
+                  ? 'bg-dorado-suave font-bold text-grafito'
+                  : 'text-white/90 hover:bg-white/10'
+              }`
+            }
+          >
+            <Icono className="size-5" aria-hidden="true" />
+            {etiqueta}
+          </NavLink>
+        ),
+      )}
     </nav>
   );
 }
@@ -120,6 +197,7 @@ export function LayoutAdmin() {
   const [version, setVersion] = useState(0);
   const [menuAbierto, setMenuAbierto] = useState(false);
   const yo = useApi('/admin/yo', YoSchema, version);
+  const asignaciones: Asignacion[] = yo.tipo === 'listo' ? yo.datos.asignaciones : [];
 
   useEffect(() => {
     if (!menuAbierto) return;
@@ -136,7 +214,7 @@ export function LayoutAdmin() {
     <div className="flex min-h-dvh">
       <aside className="hidden w-72 shrink-0 flex-col bg-gradient-to-b from-guindo to-guindo-oscuro text-white lg:flex">
         <Marca />
-        <MenuAdmin />
+        <MenuAdmin asignaciones={asignaciones} />
       </aside>
 
       {menuAbierto && (
@@ -171,14 +249,14 @@ export function LayoutAdmin() {
               </button>
             </div>
             <Marca />
-            <MenuAdmin alNavegar={() => setMenuAbierto(false)} />
+            <MenuAdmin alNavegar={() => setMenuAbierto(false)} asignaciones={asignaciones} />
           </aside>
         </div>
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex min-h-16 flex-wrap items-center justify-between gap-2 border-b border-borde bg-white px-3 py-2 sm:px-4 lg:px-8">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <button
               type="button"
               aria-label="Abrir menú"

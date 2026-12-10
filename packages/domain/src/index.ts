@@ -13,3 +13,4 @@ export * from './resultados/tabla';
 export * from './resultados/individual';
 export * from './programacion/llave';
 export * from './clasificacion/clasificacion';
+export * from './inscripciones/inscripcion';

@@ -7,9 +7,11 @@ import type {
   RespuestaIdempotente,
   Usuario,
 } from '../aplicacion/puertos';
+import { ErrorConflicto } from '../aplicacion/puertos';
 import { catalogoEnMemoria, type SemillaCatalogo } from './memoriaCatalogo';
 import { programacionEnMemoria, type SemillaProgramacion } from './memoriaProgramacion';
 import { individualesEnMemoria, type SemillaIndividuales } from './memoriaIndividuales';
+import { inscripcionesEnMemoria, type SemillaInscripciones } from './memoriaInscripciones';
 
 const SEMILLA_VACIA: SemillaCatalogo = {
   ediciones: [],
@@ -33,6 +35,7 @@ export function reposEnMemoria(
     catalogo?: SemillaCatalogo;
     programacion?: SemillaProgramacion;
     individuales?: SemillaIndividuales;
+    inscripciones?: SemillaInscripciones;
   } = {},
 ) {
   const usuarios = new Map((inicial.usuarios ?? []).map((u) => [u.id, u]));
@@ -49,6 +52,17 @@ export function reposEnMemoria(
     });
     idem.set(`${e.idempotencia.usuarioId}:${e.idempotencia.clave}`, e.idempotencia);
   };
+
+  // Inscripciones e individuales se referencian mutuamente (deportista ↔ participante).
+  const ins = inscripcionesEnMemoria(inicial.inscripciones ?? { competencias: [] }, aplicar, (d) =>
+    ind.participanteDe(d),
+  );
+  const ind = individualesEnMemoria(
+    inicial.individuales ?? { pruebas: [], escuelas: [] },
+    aplicar,
+    (id) => usuarios.get(id)?.correo ?? id,
+    (id) => ins.publicables(id),
+  );
 
   const repos: Repos = {
     catalogo: catalogoEnMemoria(inicial.catalogo ?? SEMILLA_VACIA, aplicar),
@@ -81,11 +95,8 @@ export function reposEnMemoria(
         },
       };
     })(),
-    individuales: individualesEnMemoria(
-      inicial.individuales ?? { pruebas: [], escuelas: [] },
-      aplicar,
-      (id) => usuarios.get(id)?.correo ?? id,
-    ),
+    individuales: ind.repo,
+    inscripciones: ins.repo,
     identidad: {
       async usuarioPorCorreo(correo) {
         return [...usuarios.values()].find((u) => u.correo === correo) ?? null;
@@ -98,6 +109,27 @@ export function reposEnMemoria(
       },
       async asignacionPorId(id) {
         return asignaciones.get(id) ?? null;
+      },
+      async usuarios() {
+        return [...usuarios.values()].map((u) => ({
+          ...u,
+          asignaciones: [...asignaciones.values()].filter(
+            (a) => a.usuarioId === u.id && !a.revocadaEn,
+          ),
+        }));
+      },
+      async crearUsuario(u, a, e) {
+        if ([...usuarios.values()].some((x) => x.correo === u.correo))
+          throw new ErrorConflicto('correo');
+        usuarios.set(u.id, { id: u.id, correo: u.correo, nombre: u.nombre, activo: u.activo });
+        asignaciones.set(a.id, {
+          id: a.id,
+          usuarioId: a.usuarioId,
+          rol: a.rol,
+          alcance: a.alcance,
+          revocadaEn: null,
+        });
+        aplicar(e);
       },
       async otorgarRol(a, e) {
         asignaciones.set(a.id, {

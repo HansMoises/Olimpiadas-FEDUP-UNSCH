@@ -177,3 +177,25 @@ Spec: `specs/pwa/`. T1–T7 completas.
 - 2026-12-09 — Monitoreo: `CF_ACCOUNT_ID` agregado a las variables de staging. La sesión `cf` **no tiene permiso para crear tokens** (403 en `/accounts/{id}/tokens/permission_groups`), así que el token de analíticas de solo lectura lo crea el solicitante en el dashboard y lo carga como secreto `CF_ANALYTICS_TOKEN`.
 
 - 2026-12-09 — El solicitante creó el token de cuenta de solo lectura (Account Analytics: Read) y lo cargó como secreto `CF_ANALYTICS_TOKEN` en staging (`wrangler secret list` lo confirma). El valor nunca pasó por el repositorio ni por la conversación.
+
+## Sprint 11 — Usuarios y roles; deportistas e inscripciones (iniciado 2026-12-09, aprobado)
+Spec: `specs/inscripciones/`. Decisiones del solicitante registradas en **ADR-012**: nombre público solo con consentimiento; código de matrícula como identificador privado (sin DNI); delegados de escuela con aprobación de la organización.
+- **11A Usuarios y roles (HU-011):** `GET/POST /admin/usuarios` (alta atómica con el primer rol; correo normalizado y único) y página «Usuarios» con roles por alcance (global, escuela o disciplina) y revocación. Las cuentas nuevas también deben agregarse a la política de Cloudflare Access (la página lo recuerda).
+- **11B Deportistas e inscripciones (HU-022):** migración 0009 (`deportista`, `inscripcion`, `participante.deportista_id`).
+  - El delegado registra y edita solo los deportistas de su escuela (alcance validado en el servidor).
+  - Código de matrícula único por edición (RN-007) e inscripción única por competencia (RN-010).
+  - Elegibilidad por rama. La aprobación usa el nuevo permiso `inscripcion.aprobar` (Organizador y Administrador).
+  - Consentimiento revocable. La baja **anonimiza** si el deportista ya compitió y elimina si no.
+- **Privacidad (Ley 29733):**
+  - la auditoría guarda ids y nombres de campos, nunca nombres ni códigos;
+  - el código nunca sale en la instantánea;
+  - la etiqueta pública se calcula al publicar (nombre solo con consentimiento vigente; si no, «Deportista de [Escuela]»);
+  - al **retirar el consentimiento o dar de baja**, se republica y se **borran las versiones anteriores** de la instantánea en R2.
+- **Integración:** las hojas individuales permiten elegir deportistas con inscripción aprobada (o un participante demostrativo). Páginas «Deportistas» (delegado) e «Inscripciones» (aprobación). El **menú del panel se filtra por permisos**: el delegado ve solo Panel y Deportistas.
+- **Verificado:**
+  - 152 pruebas, incluido el flujo completo de consentimiento;
+  - D1 local: 403 entre escuelas, el delegado no aprueba y la auditoría no contiene datos personales;
+  - auditoría responsive de las páginas nuevas a 360–1024 px, sin desborde;
+  - typecheck, lint y build.
+- **Pendiente:** el texto del consentimiento (PV-11) y los cupos y requisitos académicos (RN-008, PV).
+

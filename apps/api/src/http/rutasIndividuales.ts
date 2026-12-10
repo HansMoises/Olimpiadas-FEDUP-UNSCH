@@ -100,6 +100,11 @@ export function rutasIndividuales(deps: Dependencias) {
           formato: formatoDe(p),
         },
         escuelas: await repo.escuelas(),
+        inscritos: (await c.var.repos.inscripciones.aprobados(p.competenciaId)).map((a) => ({
+          deportistaId: a.deportistaId,
+          escuelaId: a.escuelaId,
+          nombre: `${a.nombres} ${a.apellidos}`,
+        })),
         hojas: hojas.map((h, i) => ({ ...h, versiones: versiones[i]!.map(publico) })),
       }),
     );
@@ -204,12 +209,55 @@ export function rutasIndividuales(deps: Dependencias) {
     if (datos.entradas.some((e) => !escuelas.has(e.escuelaId)))
       return c.json({ error: 'escuela_invalida' }, 422);
 
-    type Part = { id: string; escuelaId: string; etiqueta: string };
-    const existentes: Part[] = await repo.participantes(h.prueba.edicionId);
+    // Sprint 11: un deportista solo entra si tiene inscripción APROBADA en la competencia y es de esa escuela.
+    const aprobados = await c.var.repos.inscripciones.aprobados(h.prueba.competenciaId);
+    const conDeportista = datos.entradas.filter((e) => e.deportistaId);
+    if (new Set(conDeportista.map((e) => e.deportistaId)).size !== conDeportista.length) {
+      return c.json(
+        { error: 'deportista_repetido', mensaje: 'Un deportista aparece dos veces en la hoja.' },
+        422,
+      );
+    }
+    for (const e of conDeportista) {
+      if (
+        !aprobados.some((a) => a.deportistaId === e.deportistaId && a.escuelaId === e.escuelaId)
+      ) {
+        return c.json(
+          {
+            error: 'deportista_no_aprobado',
+            mensaje:
+              'El deportista no tiene una inscripción aprobada en esta competencia por esa escuela.',
+          },
+          422,
+        );
+      }
+    }
+
+    type Part = { id: string; escuelaId: string; etiqueta: string; deportistaId?: string | null };
+    // Los participantes vinculados a deportistas reales no se reutilizan como demostrativos.
+    const existentes: Part[] = (await repo.participantes(h.prueba.edicionId)).filter(
+      (p) => !p.deportistaId,
+    );
     const nuevos: (Part & { edicionId: string })[] = [];
     const usados = new Set<string>();
-    const entradas = datos.entradas.map((e) => {
-      const deEscuela: Part[] = [...existentes, ...nuevos].filter(
+    const entradas: { participanteId: string; carril: number }[] = [];
+    for (const e of datos.entradas) {
+      if (e.deportistaId) {
+        let pid = await c.var.repos.inscripciones.participanteDe(e.deportistaId);
+        if (!pid) {
+          pid = deps.generarId();
+          nuevos.push({
+            id: pid,
+            edicionId: h.prueba.edicionId,
+            escuelaId: e.escuelaId,
+            etiqueta: `Inscrito ${e.deportistaId.slice(0, 8)}`,
+            deportistaId: e.deportistaId,
+          });
+        }
+        entradas.push({ participanteId: pid, carril: e.carril });
+        continue;
+      }
+      const deEscuela: Part[] = [...existentes, ...nuevos.filter((n) => !n.deportistaId)].filter(
         (p) => p.escuelaId === e.escuelaId,
       );
       let p: Part | undefined = deEscuela.find((x) => !usados.has(x.id));
@@ -224,8 +272,8 @@ export function rutasIndividuales(deps: Dependencias) {
         p = n;
       }
       usados.add(p.id);
-      return { participanteId: p.id, carril: e.carril };
-    });
+      entradas.push({ participanteId: p.id, carril: e.carril });
+    }
     const cuerpo = { id: h.id, entradas: entradas.length, participantesNuevos: nuevos.length };
     await repo.fijarEntradas(
       h.id,

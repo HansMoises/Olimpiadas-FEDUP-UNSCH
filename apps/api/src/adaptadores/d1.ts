@@ -19,6 +19,7 @@ import { resultadosD1 } from './d1Resultados';
 import { individualesD1 } from './d1Individuales';
 import { llavesD1 } from './d1Llaves';
 import { clasificacionD1 } from './d1Clasificacion';
+import { inscripcionesD1 } from './d1Inscripciones';
 import type { Alcance } from '@unsch/domain';
 import type { AsignacionGuardada, RegistroAuditoria, Repos } from '../aplicacion/puertos';
 
@@ -75,6 +76,7 @@ export function reposD1(d1: D1Database): Repos {
     individuales: individualesD1(db),
     llaves: llavesD1(db),
     clasificacion: clasificacionD1(db),
+    inscripciones: inscripcionesD1(db),
     identidad: {
       async usuarioPorCorreo(correo) {
         return (await db.select().from(usuario).where(eq(usuario.correo, correo)).get()) ?? null;
@@ -95,6 +97,40 @@ export function reposD1(d1: D1Database): Repos {
       },
       async otorgarRol(a, e) {
         await db.batch([
+          db.insert(asignacionRol).values({
+            id: a.id,
+            usuarioId: a.usuarioId,
+            rol: a.rol,
+            alcanceTipo: a.alcance.tipo,
+            alcanceId: idDeAlcance(a.alcance),
+            otorgadaPor: a.otorgadaPor,
+            otorgadaEn: a.otorgadaEn,
+          }),
+          ...insertsEscritura(db, e),
+        ]);
+      },
+      async usuarios() {
+        const [us, as] = await Promise.all([
+          db.select().from(usuario).orderBy(usuario.correo),
+          db.select().from(asignacionRol).where(isNull(asignacionRol.revocadaEn)),
+        ]);
+        return us.map((u) => ({
+          id: u.id,
+          correo: u.correo,
+          nombre: u.nombre,
+          activo: u.activo,
+          asignaciones: as.filter((a) => a.usuarioId === u.id).map(filaAsignacion),
+        }));
+      },
+      async crearUsuario(u, a, e) {
+        await lote(db, [
+          db.insert(usuario).values({
+            id: u.id,
+            correo: u.correo,
+            nombre: u.nombre,
+            activo: u.activo,
+            creadoEn: u.creadoEn,
+          }),
           db.insert(asignacionRol).values({
             id: a.id,
             usuarioId: a.usuarioId,

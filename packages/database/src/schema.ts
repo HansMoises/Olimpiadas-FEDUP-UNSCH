@@ -421,6 +421,8 @@ export const participante = sqliteTable(
       .notNull()
       .references(() => escuela.id),
     etiqueta: text('etiqueta').notNull(),
+    /** Sprint 11: deportista real inscrito (null = participante demostrativo). */
+    deportistaId: text('deportista_id').references(() => deportista.id),
     esDemo: esDemo(),
     creadoEn: instante('creado_en'),
   },
@@ -547,4 +549,62 @@ export const reglaClasificacion = sqliteTable(
     aprobadaEn: text('aprobada_en'),
   },
   (t) => [uniqueIndex('regla_clasificacion_version_uq').on(t.edicionId, t.version)],
+);
+
+// ── Sprint 11: deportistas e inscripciones (ADR-012, Ley 29733) ─────────────
+
+/**
+ * Deportista de una edición. Datos mínimos: código de matrícula (privado, nunca se publica), nombres,
+ * apellidos y rama. Sin DNI, teléfono ni salud (RN-030). La baja con resultados anonimiza la fila.
+ */
+export const deportista = sqliteTable(
+  'deportista',
+  {
+    id: text('id').primaryKey(),
+    edicionId: text('edicion_id')
+      .notNull()
+      .references(() => edicion.id),
+    escuelaId: text('escuela_id')
+      .notNull()
+      .references(() => escuela.id),
+    /** Null tras anonimizar. Único por edición (RN-007). */
+    codigoMatricula: text('codigo_matricula'),
+    nombres: text('nombres').notNull(),
+    apellidos: text('apellidos').notNull(),
+    rama: text('rama', { enum: ['VARONES', 'MUJERES'] }).notNull(),
+    consientePublicar: integer('consiente_publicar', { mode: 'boolean' }).notNull().default(false),
+    consentimientoEn: text('consentimiento_en'),
+    consentimientoPor: text('consentimiento_por'),
+    anonimizadoEn: text('anonimizado_en'),
+    creadoPor: text('creado_por').notNull(),
+    creadoEn: instante('creado_en'),
+  },
+  (t) => [
+    uniqueIndex('deportista_codigo_uq').on(t.edicionId, t.codigoMatricula),
+    index('deportista_escuela_idx').on(t.escuelaId),
+  ],
+);
+
+/** Inscripción de un deportista en una competencia (RN-010: una por competencia). La aprueba la organización. */
+export const inscripcion = sqliteTable(
+  'inscripcion',
+  {
+    id: text('id').primaryKey(),
+    deportistaId: text('deportista_id')
+      .notNull()
+      .references(() => deportista.id),
+    competenciaId: text('competencia_id')
+      .notNull()
+      .references(() => competencia.id),
+    estado: text('estado', { enum: ['PENDIENTE', 'APROBADA', 'RECHAZADA'] }).notNull(),
+    motivo: text('motivo'),
+    solicitadaPor: text('solicitada_por').notNull(),
+    solicitadaEn: text('solicitada_en').notNull(),
+    resueltaPor: text('resuelta_por'),
+    resueltaEn: text('resuelta_en'),
+  },
+  (t) => [
+    uniqueIndex('inscripcion_uq').on(t.deportistaId, t.competenciaId),
+    index('inscripcion_estado_idx').on(t.estado),
+  ],
 );

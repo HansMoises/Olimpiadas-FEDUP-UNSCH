@@ -8,8 +8,10 @@ INSERT INTO `usuario` (`id`, `correo`, `nombre`) VALUES
   ('usr-demo-admin', 'admin@fedup.demo', 'Administrador demo'),
   ('usr-demo-registra', 'registra@fedup.demo', 'Registrador demo'),
   ('usr-demo-valida', 'valida@fedup.demo', 'Validador demo'),
+  ('usr-demo-delegado', 'delegado@fedup.demo', 'Delegado demo (Enfermería)'),
   ('usr-demo-nuevo', 'nuevo@fedup.demo', 'Usuario sin rol');
 INSERT INTO `asignacion_rol` (`id`, `usuario_id`, `rol`, `alcance_tipo`, `alcance_id`, `otorgada_por`) VALUES
   ('asg-demo-1', 'usr-demo-admin', 'ADMIN', 'GLOBAL', NULL, 'semilla'),
   ('asg-demo-2', 'usr-demo-registra', 'REGISTRADOR', 'GLOBAL', NULL, 'semilla'),
-  ('asg-demo-3', 'usr-demo-valida', 'VALIDADOR', 'GLOBAL', NULL, 'semilla');
+  ('asg-demo-3', 'usr-demo-valida', 'VALIDADOR', 'GLOBAL', NULL, 'semilla'),
+  ('asg-demo-4', 'usr-demo-delegado', 'DELEGADO', 'ESCUELA', 'esc-enfermeria', 'semilla');

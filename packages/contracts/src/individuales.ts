@@ -6,6 +6,7 @@ import {
   TIPOS_MARCA_INDIVIDUAL,
 } from '@unsch/domain';
 import { ParcialSchema } from './resultados';
+import { InscritoSchema } from './inscripciones';
 
 const motivo = z.string().trim().min(3).max(500);
 const iso = z.iso.datetime();
@@ -30,7 +31,14 @@ export const CrearHojaSchema = z.object({
 export const FijarEntradasSchema = z.object({
   /** Una escuela por carril; se genera un participante demostrativo por entrada. */
   entradas: z
-    .array(z.object({ escuelaId: z.string().min(1), carril: z.number().int().min(1).max(20) }))
+    .array(
+      z.object({
+        escuelaId: z.string().min(1),
+        carril: z.number().int().min(1).max(20),
+        /** Sprint 11: deportista con inscripción aprobada (sin él, participante demostrativo). */
+        deportistaId: z.string().min(1).nullable().optional(),
+      }),
+    )
     .min(1)
     .max(20),
   motivo,
@@ -127,6 +135,8 @@ export const HojasPruebaSchema = z.object({
     formato: z.enum(FORMATOS_HOJA),
   }),
   escuelas: z.array(z.object({ id: z.string(), nombre: z.string() })),
+  /** Deportistas con inscripción aprobada en la competencia de la prueba (Sprint 11). */
+  inscritos: z.array(InscritoSchema).default([]),
   hojas: z.array(HojaAdminSchema),
 });
 export type HojasPrueba = z.infer<typeof HojasPruebaSchema>;

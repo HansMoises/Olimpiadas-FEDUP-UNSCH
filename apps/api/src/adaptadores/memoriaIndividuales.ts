@@ -1,4 +1,5 @@
 import type { EntradaHoja, IndividualPublico } from '@unsch/contracts';
+import { etiquetaPublica, type DatosPublicables } from '@unsch/domain';
 import type {
   Escritura,
   HojaConEntradas,
@@ -18,23 +19,38 @@ export function individualesEnMemoria(
   s: SemillaIndividuales,
   registrar: (e: Escritura) => void,
   correo: (usuarioId: string) => string = (u) => u,
-): IndividualesRepo {
+  /** Datos del deportista vinculado (Sprint 11), para la etiqueta del panel y la pública. */
+  deportista: (id: string) => DatosPublicables | null = () => null,
+): { repo: IndividualesRepo; participanteDe: (deportistaId: string) => string | null } {
   const hojas = new Map<string, HojaGuardada>();
   const entradas = new Map<string, { participanteId: string; carril: number }[]>();
   const participantes = new Map<
     string,
-    { id: string; edicionId: string; escuelaId: string; etiqueta: string }
+    {
+      id: string;
+      edicionId: string;
+      escuelaId: string;
+      etiqueta: string;
+      deportistaId?: string | null;
+    }
   >();
   const resultados = new Map<string, ResultadoIndividualGuardado>();
   const prueba = (id: string) => s.pruebas.find((p) => p.id === id) ?? null;
   const nombre = (id: string) => s.escuelas.find((e) => e.id === id)?.nombre ?? id;
-  const deHoja = (hojaId: string): EntradaHoja[] =>
+  /** `publico`: etiqueta según consentimiento (ADR-012); `admin`: nombre completo para el panel. */
+  const deHoja = (hojaId: string, modo: 'admin' | 'publico' = 'admin'): EntradaHoja[] =>
     (entradas.get(hojaId) ?? [])
       .map((x) => {
         const p = participantes.get(x.participanteId)!;
+        const d = p.deportistaId ? deportista(p.deportistaId) : null;
         return {
           participanteId: p.id,
-          etiqueta: p.etiqueta,
+          etiqueta:
+            modo === 'publico'
+              ? etiquetaPublica(d, nombre(p.escuelaId), p.etiqueta)
+              : d
+                ? `${d.nombres} ${d.apellidos}`.trim()
+                : p.etiqueta,
           escuelaId: p.escuelaId,
           carril: x.carril,
         };
@@ -42,7 +58,7 @@ export function individualesEnMemoria(
       .sort((a, b) => a.carril - b.carril);
   const conEntradas = (h: HojaGuardada): HojaConEntradas => ({ ...h, entradas: deHoja(h.id) });
 
-  return {
+  const repo: IndividualesRepo = {
     async prueba(id) {
       return prueba(id);
     },
@@ -133,7 +149,7 @@ export function individualesEnMemoria(
           numero: h.numero,
           sedeId: h.sedeId,
           inicio: h.inicio,
-          entradas: deHoja(h.id),
+          entradas: deHoja(h.id, 'publico'),
           resultado: r.datos,
         });
         porPrueba.set(p.id, g);
@@ -141,4 +157,7 @@ export function individualesEnMemoria(
       return [...porPrueba.values()];
     },
   };
+  const participanteDe = (deportistaId: string) =>
+    [...participantes.values()].find((p) => p.deportistaId === deportistaId)?.id ?? null;
+  return { repo, participanteDe };
 }

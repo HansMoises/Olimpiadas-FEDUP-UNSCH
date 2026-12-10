@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, ne, type SQL } from 'drizzle-orm';
 import {
   competencia,
+  deportista,
   disciplina,
   edicion,
   escuela,
@@ -12,6 +13,7 @@ import {
   usuario,
 } from '@unsch/database';
 import type { CalculadoIndividual, EntradaHoja, IndividualPublico } from '@unsch/contracts';
+import { etiquetaPublica } from '@unsch/domain';
 import type { HojaConEntradas, IndividualesRepo, PruebaContexto } from '../aplicacion/puertos';
 import { insertsEscritura, lote, type Db } from './d1Comun';
 
@@ -74,8 +76,10 @@ export function individualesD1(db: Db): IndividualesRepo {
     }));
   }
 
+  /** `publico`: etiqueta según el consentimiento (ADR-012); `admin`: nombre completo para el panel. */
   async function entradas(
     hojaIds: string[],
+    modo: 'admin' | 'publico' = 'admin',
   ): Promise<Map<string, (EntradaHoja & { escuela: string })[]>> {
     const mapa = new Map<string, (EntradaHoja & { escuela: string })[]>();
     if (hojaIds.length === 0) return mapa;
@@ -87,13 +91,35 @@ export function individualesD1(db: Db): IndividualesRepo {
         etiqueta: participante.etiqueta,
         escuelaId: participante.escuelaId,
         escuela: escuela.nombre,
+        dNombres: deportista.nombres,
+        dApellidos: deportista.apellidos,
+        dConsiente: deportista.consientePublicar,
+        dAnonimizado: deportista.anonimizadoEn,
       })
       .from(hojaEntrada)
       .innerJoin(participante, eq(participante.id, hojaEntrada.participanteId))
       .innerJoin(escuela, eq(escuela.id, participante.escuelaId))
+      .leftJoin(deportista, eq(deportista.id, participante.deportistaId))
       .where(inArray(hojaEntrada.hojaId, hojaIds))
       .orderBy(asc(hojaEntrada.carril));
-    for (const { hojaId, ...e } of filas) mapa.set(hojaId, [...(mapa.get(hojaId) ?? []), e]);
+    for (const { hojaId, dNombres, dApellidos, dConsiente, dAnonimizado, ...e } of filas) {
+      const d =
+        dNombres === null
+          ? null
+          : {
+              nombres: dNombres,
+              apellidos: dApellidos ?? '',
+              consientePublicar: Boolean(dConsiente),
+              anonimizado: dAnonimizado !== null,
+            };
+      const etiqueta =
+        modo === 'publico'
+          ? etiquetaPublica(d, e.escuela, e.etiqueta)
+          : d
+            ? `${d.nombres} ${d.apellidos}`.trim()
+            : e.etiqueta;
+      mapa.set(hojaId, [...(mapa.get(hojaId) ?? []), { ...e, etiqueta }]);
+    }
     return mapa;
   }
   const sinEscuela = (es: (EntradaHoja & { escuela: string })[] = []): EntradaHoja[] =>
@@ -125,6 +151,7 @@ export function individualesD1(db: Db): IndividualesRepo {
           id: participante.id,
           escuelaId: participante.escuelaId,
           etiqueta: participante.etiqueta,
+          deportistaId: participante.deportistaId,
         })
         .from(participante)
         .where(eq(participante.edicionId, edicionId));
@@ -260,7 +287,10 @@ export function individualesD1(db: Db): IndividualesRepo {
           and(eq(resultadoIndividual.estado, 'PUBLICADO'), eq(competencia.edicionId, edicionId)),
         )
         .orderBy(asc(prueba.orden), asc(hoja.inicio), asc(hoja.numero));
-      const es = await entradas(filas.map((f) => f.id));
+      const es = await entradas(
+        filas.map((f) => f.id),
+        'publico',
+      );
       const porPrueba = new Map<string, IndividualPublico>();
       for (const f of filas) {
         const grupo = porPrueba.get(f.pruebaId) ?? {
