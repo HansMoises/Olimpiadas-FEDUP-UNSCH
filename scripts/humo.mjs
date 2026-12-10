@@ -63,6 +63,18 @@ if (entorno === 'production') {
     });
     esperar(!ajeno.headers.get('access-control-allow-origin'), 'CORS abierto a otros orígenes');
   });
+  prueba('caché del borde sobre los datos (regla de caché de datos-juegos)', async () => {
+    // GET, no HEAD: con HEAD Cloudflare informa DYNAMIC aunque el objeto esté en caché.
+    const m = await (
+      await fetch('https://datos-juegos.mesa-maestra.site/ed-2027/manifest.json')
+    ).json();
+    const url = `https://datos-juegos.mesa-maestra.site/ed-2027/${m.archivo}`;
+    await (await fetch(url)).arrayBuffer();
+    const r = await fetch(url);
+    await r.arrayBuffer();
+    const estado = r.headers.get('cf-cache-status');
+    esperar(estado === 'HIT', `cf-cache-status ${estado}`);
+  });
 }
 prueba('PWA: sw.js y manifiesto web', async () => {
   esperar((await get('/sw.js')).headers.get('cache-control') === 'no-cache', 'sw.js sin no-cache');

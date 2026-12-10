@@ -69,7 +69,7 @@ Hasta completarlas, ninguna capacidad de usuarios se declara comprobada.
 | # | Verificación | Resultado | Evidencia |
 |---|---|---|---|
 | 1 | Las solicitudes a Static Assets no suman a la cuota de Workers | **Aprobada** | 200 solicitudes a `/`, `/medallero`, logo y JS generaron **0** invocaciones; Workers Observability registró solo rutas `/api/*` (26) |
-| 2 | Cache Rule sobre el dominio R2 cachea JSON y respeta `Cache-Control` | **En curso (Sprint 14)** | Dominio `datos-juegos.mesa-maestra.site` conectado y en uso por producción; falta crear la regla de caché en el panel (hoy responde `DYNAMIC`) |
+| 2 | Cache Rule sobre el dominio R2 cachea JSON y respeta `Cache-Control` | **Aprobada (2026-12-10)** | Regla «UNSCH FEDUP - datos públicos» (`http.host eq "datos-juegos.mesa-maestra.site"`, elegible para caché, TTL del origen). Con GET: `datos.vN.json` → `HIT` (Age ≈ 40 min, inmutable); `manifest.json` → `REVALIDATED`/`HIT` cada 15 s. Nota: con HEAD Cloudflare responde `DYNAMIC`; verificar siempre con GET |
 | 3 | Latencia real de despliegue de la opción A | **Medida: ~22 s** | 21 s de `wrangler deploy` + 0,7 s hasta ser visible en el borde. Suficiente como respaldo; para resultados en vivo se mantiene R2 (escritura en segundos) |
 | 4 | Prueba k6 a pequeña escala en staging | **Aprobada (2026-12-10)** | k6 2.4.0, 10 usuarios virtuales, 600 iteraciones, 1800 solicitudes: 0 % de errores, 1800/1800 comprobaciones; p95 portada 137 ms, manifiesto 212 ms, datos 211 ms (umbrales 800/800/1500 ms) |
 
